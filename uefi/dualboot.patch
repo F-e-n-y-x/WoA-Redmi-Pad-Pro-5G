@@ -1,0 +1,518 @@
+--- a/Platforms/Xiaomi/ruanPkg/ruan.fdf
++++ b/Platforms/Xiaomi/ruanPkg/ruan.fdf
+@@ -93,7 +93,7 @@
+   # ACPI
+   INF MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
+   INF MdeModulePkg/Universal/Acpi/AcpiPlatformDxe/AcpiPlatformDxe.inf
+-  INF RuleOverride = ACPITABLE ruan/AcpiTablesPE.inf
++  INF RuleOverride = ACPITABLE ruan/AcpiTablesTOUCH.inf
+ 
+   # UEFI Shell
+   INF ShellPkg/Application/Shell/Shell.inf
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BootResetCore.h
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BootResetCore.h
+@@ -23,7 +23,7 @@
+   BR_OP_EXT_WRITEL = 0, BR_OP_EXT_READL = 1,
+   BR_STATUS_DONE = 1u << 0, BR_STATUS_ERRORS = 0xeu,      // bits 1..3: failed, denied, dropped
+   BR_SDAM_PPID = 0x071, BR_REBOOT_CELL = 0x48,
+-  BR_REBOOT_MASK = 0xfe, BR_REBOOT_SHIFT = 1, BR_REBOOT_BOOTLOADER = 2,
++  BR_REBOOT_MASK = 0xfe, BR_REBOOT_SHIFT = 1, BR_REBOOT_RECOVERY = 1, BR_REBOOT_BOOTLOADER = 2,
+   BR_POLLS = 100000
+ };
+ struct br_arbiter {
+@@ -71,16 +71,20 @@
+   ch[BR_CMD / 4] = br_cmd(BR_OP_EXT_WRITEL, byte_addr, 0);
+   return br_wait(ch);
+ }
+-// Sets the reboot-reason cell to "bootloader", leaving bit 0, and reads it back. 0 = written and verified.
+-static inline int br_set_bootloader(volatile uint32_t *obs, volatile uint32_t *chn, const struct br_arbiter *a, int apid, uint8_t *before,
+-                                    uint8_t *after) {
++// Sets the reboot-reason cell (bits 7:1) to Reason (BR_REBOOT_*), leaving bit 0, and reads it back. 0 = written and verified.
++static inline int br_set_reason(volatile uint32_t *obs, volatile uint32_t *chn, const struct br_arbiter *a, int apid, uint8_t reason,
++                                uint8_t *before, uint8_t *after) {
+   int rc = br_read8(obs, a, apid, BR_REBOOT_CELL, before);
+   if (rc) return 10 + rc;
+-  uint8_t next = (uint8_t)((*before & ~BR_REBOOT_MASK) | (BR_REBOOT_BOOTLOADER << BR_REBOOT_SHIFT));
++  uint8_t next = (uint8_t)((*before & ~BR_REBOOT_MASK) | (reason << BR_REBOOT_SHIFT));
+   rc = br_write8(chn, apid, BR_REBOOT_CELL, next);
+   if (rc) return 20 + rc;
+   rc = br_read8(obs, a, apid, BR_REBOOT_CELL, after);
+   if (rc) return 30 + rc;
+   return *after == next ? 0 : 40;
+ }
++static inline int br_set_bootloader(volatile uint32_t *obs, volatile uint32_t *chn, const struct br_arbiter *a, int apid, uint8_t *before,
++                                    uint8_t *after) {
++  return br_set_reason(obs, chn, a, apid, BR_REBOOT_BOOTLOADER, before, after);
++}
+ #endif
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/DualBootFlag.h
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/DualBootFlag.h
+@@ -0,0 +1,27 @@
++// SPDX-License-Identifier: MIT
++// Power-on dual boot flag for ruan (windows/research/dualboot.md): one byte of PMK8350 SDAM 2 (SID 0, peripheral 0x7100, the SDAM
++// that holds the reboot reason at 0x48), reached through the same SPMI APID as BootResetCore.h. Shared by the boot_a shim
++// (tools/dualboot/shim.c) and the UEFI menu (RuanTest). Pure code: no UEFI or libc calls, so shimtest.c drives it on the host.
++// Not 0x48: ABL's GetRebootReason calls ClearResetReason before the kernel runs, so a cookie there is gone when the shim reads it.
++#ifndef DUAL_BOOT_FLAG_H
++#define DUAL_BOOT_FLAG_H
++
++enum {
++  DB_FLAG_ADDR    = 0x66,  // SDAM 2 byte, 0x40..0x7F is the first 64 B of the scratch memory; must read 0x00 in the T1 dump
++  DB_FLAG_NONE    = 0x00,  // nobody asked for anything: the shim starts the UEFI menu
++  DB_FLAG_PENDING = 0x5A,  // the shim started UEFI; the menu clears it once a choice is made
++  DB_FLAG_ANDROID = 0xA5,  // the menu picked Android: the shim boots it once
++};
++
++enum { DB_BOOT_UEFI = 0, DB_BOOT_ANDROID = 1 };
++
++// What the shim does with the flag byte it read: the target, and the value to write back (== Flag: write nothing).
++// PENDING seen again = the last UEFI start never got to a menu choice (crash, hang + long Power press): Android, so no boot loop.
++// A value we never write = the byte is not ours after all: Android and no write, as if the shim were not there.
++static inline int db_shim_choice(uint8_t Flag, uint8_t *Next) {
++  *Next = Flag;
++  if (Flag == DB_FLAG_NONE) {*Next = DB_FLAG_PENDING; return DB_BOOT_UEFI;}
++  if (Flag == DB_FLAG_ANDROID || Flag == DB_FLAG_PENDING) *Next = DB_FLAG_NONE;
++  return DB_BOOT_ANDROID;
++}
++#endif
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanCfg.h
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanCfg.h
+@@ -13,13 +13,15 @@
+   UINT32  DisplayH;
+   BOOLEAN Scale;            // scale=0|1: DPU upscales the display= window to the full panel (needs display=WxH)
+   UINT8   Otg;              // otg=auto|on|off: PM7250B VBUS boost in host mode (RUAN_OTG_*)
++  BOOLEAN BootAndroid;      // boot_default=android|windows: power-on menu default (dual boot, started by the boot_a shim)
++  UINT32  BootTimeout;      // boot_timeout=<s>: power-on menu countdown, 0 = boot the default at once
+ } RUAN_CFG;
+ 
+ #define RUAN_OTG_AUTO  0  // auto = boost only when no dock/charger supplies VBUS (same lines in UsbOtgPmic.h)
+ #define RUAN_OTG_ON    1  // on = always boost (uefi-daily behaviour)
+ #define RUAN_OTG_OFF   2  // off = never boost
+ 
+-#define RUAN_CFG_DEFAULTS  { FALSE, 15, 120, TRUE, TRUE, 0, 0, FALSE, RUAN_OTG_AUTO }  // test defaults: 15 s menu, touch probe on
++#define RUAN_CFG_DEFAULTS  { FALSE, 15, 120, TRUE, TRUE, 0, 0, FALSE, RUAN_OTG_AUTO, TRUE, 5 }  // test defaults: 15 s menu, touch probe on
+ #define CFG_MAX_TIMEOUT    60
+ #define CFG_MAX_PC_WINDOW  600   // the BDS backstop resets after 3600 s
+ 
+@@ -160,6 +162,10 @@
+       Cfg->Scale = CfgIs (V, Vn, "1");
+     } else if (CfgIs (K, Kn, "otg") && (CfgIs (V, Vn, "auto") || CfgIs (V, Vn, "on") || CfgIs (V, Vn, "off"))) {
+       Cfg->Otg = CfgIs (V, Vn, "on") ? RUAN_OTG_ON : CfgIs (V, Vn, "off") ? RUAN_OTG_OFF : RUAN_OTG_AUTO;
++    } else if (CfgIs (K, Kn, "boot_default") && (CfgIs (V, Vn, "android") || CfgIs (V, Vn, "windows"))) {
++      Cfg->BootAndroid = CfgIs (V, Vn, "android");
++    } else if (CfgIs (K, Kn, "boot_timeout") && CfgNum (V, Vn, CFG_MAX_TIMEOUT, &N)) {
++      Cfg->BootTimeout = N;
+     } else {
+       Bad++;
+     }
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
+@@ -26,6 +26,7 @@
+ #include <Protocol/SimpleFileSystem.h>
+ 
+ #include "BootResetCore.h"
++#include "DualBootFlag.h"
+ #include "TouchFw.h"
+ #include "TouchGpi.h"
+ #include "UsbOtgPmic.h"
+@@ -60,6 +61,7 @@
+ STATIC volatile BOOLEAN mActivity;  // set by every USB read/write; keeps the USB window open while the PC works
+ STATIC RUAN_CFG         mCfg = RUAN_CFG_DEFAULTS;
+ STATIC BOOLEAN          mUsbHost;   // menu choice: switch dwc3 to host before Windows
++STATIC BOOLEAN          mDualBoot;  // started by the boot_a shim (SDAM flag PENDING): power-on menu, no test steps
+ 
+ STATIC
+ EFI_STATUS
+@@ -511,21 +513,77 @@
+   }
+ }
+ 
++// SPMI windows from ruan-live.dts spmi@c42d000, EE 0 (same as the BDS backstop timer). APID of SDAM 2 (0x7100), or -1.
++STATIC struct br_arbiter mArb = { (volatile uint32_t *)0x0C400000, (volatile uint32_t *)0x0C42D000, 0 };
++#define SPMI_OBS   ((volatile uint32_t *)0x0C440000)
++#define SPMI_CHNL  ((volatile uint32_t *)0x0C500000)
++
++STATIC
++int
++SdamApid (VOID)
++{
++  struct br_found Found;
++
++  return (br_find (&mArb, &Found) == 0 && Found.owner == mArb.ee) ? Found.apid : -1;
++}
++
++// Reboot reason for ABL (BR_REBOOT_BOOTLOADER / BR_REBOOT_RECOVERY), read back
++STATIC
++VOID
++MarkReason (IN UINT8 Reason)
++{
++  UINT8 Before = 0, After = 0;
++  int   Apid = SdamApid ();
++  int   Rc   = Apid < 0 ? 3 : br_set_reason (SPMI_OBS, SPMI_CHNL, &mArb, Apid, Reason, &Before, &After);
++
++  Print (L"RuanTest: reboot reason %u mark rc=%d (%02x -> %02x)\n", Reason, Rc, Before, After);
++}
++
+ STATIC
+ VOID
+ MarkBootloader (VOID)
+ {
+-  // SPMI windows from ruan-live.dts spmi@c42d000, EE 0 (same as the BDS backstop timer)
+-  struct br_arbiter Arb = { (volatile uint32_t *)0x0C400000, (volatile uint32_t *)0x0C42D000, 0 };
+-  struct br_found   Found;
+-  UINT8             Before = 0, After = 0;
+-  int               Rc = br_find (&Arb, &Found);
++  MarkReason (BR_REBOOT_BOOTLOADER);
++}
++
++// Dual boot flag byte (DualBootFlag.h): 0 = done, else an SPMI error code
++STATIC
++int
++DbFlag (IN BOOLEAN Write, IN OUT UINT8 *Value)
++{
++  int Apid = SdamApid ();
+ 
+-  if (Rc == 0 && Found.owner == Arb.ee) {
+-    Rc = br_set_bootloader ((volatile uint32_t *)0x0C440000, (volatile uint32_t *)0x0C500000, &Arb, Found.apid, &Before, &After);
++  if (Apid < 0) {
++    return 3;
+   }
+ 
+-  Print (L"RuanTest: bootloader mark rc=%d (%02x -> %02x)\n", Rc, Before, After);
++  return Write ? br_write8 (SPMI_CHNL, Apid, DB_FLAG_ADDR, *Value) : br_read8 (SPMI_OBS, &mArb, Apid, DB_FLAG_ADDR, Value);
++}
++
++// Read-only evidence for the flag byte choice (research/dualboot.md, test T1): SDAM 2 size and its scratch memory
++STATIC
++VOID
++SdamDump (VOID)
++{
++  UINT8 Size = 0, V;
++  int   Apid = SdamApid ();
++
++  if (Apid < 0 || br_read8 (SPMI_OBS, &mArb, Apid, 0x44, &Size) != 0) {
++    Print (L"dualboot: sdam7100 not readable (apid %d)\n", Apid);
++    return;
++  }
++
++  // memory 0x40..0x40+32*SIZE-1 (qcom-spmi-sdam); stop below 0xE5/0xE6 (PBS trigger registers)
++  Print (L"dualboot: sdam7100 apid %d SIZE reg 0x%02x", Apid, Size);
++  for (UINTN a = 0x40; a < 0x40 + MIN (32U * Size, 0xA0U); a++) {
++    if (a % 16 == 0) {
++      Print (L"\ndualboot: sdam7100 %02x:", (UINT32)a);
++    }
++
++    Print (br_read8 (SPMI_OBS, &mArb, Apid, (uint8_t)a, &V) == 0 ? L" %02x" : L" ??", V);
++  }
++
++  Print (L"\n");
+ }
+ 
+ // Gunyah's virtual watchdog for this VM is petted only by UEFI and Android's gh_virt_wdt; Windows never pets it, so it bites
+@@ -1258,34 +1316,37 @@
+          (UINT32)mCfg.Scale, mCfg.Otg == RUAN_OTG_ON ? L"on" : mCfg.Otg == RUAN_OTG_OFF ? L"off" : L"auto");
+ }
+ 
+-// ---- Ruan Control boot menu ----
+-enum { MENU_WIN_HOST, MENU_WIN_DEBUG, MENU_PC_LINK, MENU_FASTBOOT, MENU_COUNT };
++// ---- Ruan Control boot menu (power-on dual boot: windows/research/dualboot.md) ----
++enum { MENU_ANDROID, MENU_WINDOWS, MENU_FASTBOOT, MENU_RECOVERY, MENU_PC_LINK, MENU_COUNT };
+ 
+-STATIC CONST CHAR16 *mMenu[MENU_COUNT] = {
+-  L"Windows (USB host: keyboard/Ethernet)",
+-  L"Windows (USB debug: PC link)",
+-  L"PC link only (logs/push, no boot)",
+-  L"Restart to fastboot",
+-};
++STATIC CONST CHAR16 *mMenu[MENU_COUNT] = { L"Android", L"Windows", L"Fastboot", L"Recovery", L"PC link" };
+ 
+-#define MENU_COLS  46  // widest line (footer/entries + marker) in glyphs
++// "PC link only" (log/push session) is a RAM-boot test entry; the power-on menu shows the first four
++#define MENU_SHOWN  (mDualBoot ? MENU_PC_LINK : MENU_COUNT)
++
++STATIC CONST EFI_GRAPHICS_OUTPUT_BLT_PIXEL mBg = { 0x16, 0x11, 0x0E, 0 }, mBar = { 0x30, 0x24, 0x1C, 0 }, mAccent = { 0xF9, 0x7F, 0x2D, 0 },
++                                           mInk = { 0xC8, 0xC0, 0xB8, 0 }, mWhite = { 0xFF, 0xFF, 0xFF, 0 }, mDim = { 0x80, 0x78, 0x70, 0 };
+ 
+-// One line of text with the system font, each glyph pixel drawn as an S x S block (GraphicsConsole glyphs are a fixed 8x19)
+ STATIC
+ VOID
+-DrawBig (IN EFI_GRAPHICS_OUTPUT_PROTOCOL *Gop, IN EFI_HII_FONT_PROTOCOL *Font, IN UINTN Y, IN UINTN S, IN CONST CHAR16 *Text,
+-         IN BOOLEAN Selected)
++FillRect (IN EFI_GRAPHICS_OUTPUT_PROTOCOL *Gop, IN UINTN X, IN UINTN Y, IN UINTN W, IN UINTN H, IN EFI_GRAPHICS_OUTPUT_BLT_PIXEL C)
+ {
+-  EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Fg = { 0xFF, 0xFF, 0xFF, 0 }, Bg = { 0, 0, 0, 0 }, *Line;
+-  EFI_IMAGE_OUTPUT              *Space = NULL, *G;
+-  UINTN                          W = Gop->Mode->Info->HorizontalResolution, H = EFI_GLYPH_HEIGHT * S, X = EFI_GLYPH_WIDTH * S;
++  Gop->Blt (Gop, &C, EfiBltVideoFill, 0, 0, X, Y, W, H, 0);
++}
+ 
+-  if (Selected) {
+-    Bg.Blue = 0xB0;
+-    Bg.Green = 0x60;  // blue bar
+-  }
++// One line of text with the system font, centred on the screen, each glyph pixel drawn as an S x S block (glyphs are 8x19)
++STATIC
++VOID
++DrawText (IN EFI_GRAPHICS_OUTPUT_PROTOCOL *Gop, IN EFI_HII_FONT_PROTOCOL *Font, IN UINTN Y, IN UINTN S, IN CONST CHAR16 *Text,
++          IN EFI_GRAPHICS_OUTPUT_BLT_PIXEL Fg, IN EFI_GRAPHICS_OUTPUT_BLT_PIXEL Bg)
++{
++  EFI_GRAPHICS_OUTPUT_BLT_PIXEL *Line;
++  EFI_IMAGE_OUTPUT              *Space = NULL, *G;
++  UINTN                          ScrW = Gop->Mode->Info->HorizontalResolution, W = StrLen (Text) * EFI_GLYPH_WIDTH * S;
++  UINTN                          H = EFI_GLYPH_HEIGHT * S, X = 0;
+ 
+-  if (Y + H > Gop->Mode->Info->VerticalResolution || (Line = AllocatePool (W * H * sizeof (*Line))) == NULL) {
++  W = MIN (W, ScrW);
++  if (W == 0 || Y + H > Gop->Mode->Info->VerticalResolution || (Line = AllocatePool (W * H * sizeof (*Line))) == NULL) {
+     return;
+   }
+ 
+@@ -1325,7 +1386,7 @@
+     }
+   }
+ 
+-  Gop->Blt (Gop, Line, EfiBltBufferToVideo, 0, 0, 0, Y, W, H, 0);
++  Gop->Blt (Gop, Line, EfiBltBufferToVideo, 0, 0, (ScrW - W) / 2, Y, W, H, 0);
+   if (Space != NULL) {
+     if (Space->Image.Bitmap != NULL) {
+       FreePool (Space->Image.Bitmap);
+@@ -1355,6 +1416,8 @@
+ }
+ 
+ // Volume Up/Down move, Power (or any other key) selects; no key for menu_timeout s = Default. Any key stops the countdown.
++// Layout for the 1600x2560 portrait panel, sizes from its width: title "ruan", one bar per entry (selected = blue), countdown, hint.
++// RAM-boot mode keeps the top eighth for the small console/log lines.
+ STATIC
+ UINTN
+ RunMenu (IN UINTN Default)
+@@ -1364,7 +1427,8 @@
+   EFI_HANDLE                   *In   = NULL;
+   EFI_INPUT_KEY                 Key;
+   CHAR16                        Text[64];
+-  UINTN                         Sel = Default, Ticks = mCfg.MenuTimeout * 100, InCount = 0, Cols, Rows, Best = 0, Size = 0, S = 0, Y0 = 0;
++  UINTN                         Sel = Default, Ticks = mCfg.MenuTimeout * 100, InCount = 0, Cols, Rows, Best = 0, Size = 0;
++  UINTN                         W = 0, H = 0, Top = 0, St = 0, Se = 0, Sf = 0, Pad = 0, Step = 0, YT = 0, YE = 0, YC = 0, YH = 0, BarW = 0;
+   BOOLEAN                       Timed = TRUE, Redraw = TRUE;
+ 
+   if (mCfg.MenuTimeout == 0) {
+@@ -1382,17 +1446,29 @@
+ 
+   gST->ConOut->SetMode (gST->ConOut, Best);
+   gST->ConOut->ClearScreen (gST->ConOut);
++  gST->ConOut->EnableCursor (gST->ConOut, FALSE);
+   if ((!EFI_ERROR (gBS->HandleProtocol (gST->ConsoleOutHandle, &gEfiGraphicsOutputProtocolGuid, (VOID **)&Gop)) ||
+        !EFI_ERROR (gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, (VOID **)&Gop))) &&
+       !EFI_ERROR (gBS->LocateProtocol (&gEfiHiiFontProtocolGuid, NULL, (VOID **)&Font))) {
+-    S  = MIN (Gop->Mode->Info->HorizontalResolution / ((MENU_COLS + 2) * EFI_GLYPH_WIDTH),
+-              Gop->Mode->Info->VerticalResolution / (16 * EFI_GLYPH_HEIGHT));
+-    S  = MAX (1, MIN (S, 8));
+-    Y0 = MAX (Gop->Mode->Info->VerticalResolution / 4, 16 * EFI_GLYPH_HEIGHT);
+-  }
+-
+-  Print (L"Ruan Control (text mode %u, big text x%u): Vol+/Vol- move, Power selects, default in %u s\n", Best, S, mCfg.MenuTimeout);
+-  for (UINTN i = 0; i < MENU_COUNT; i++) {
++    W    = Gop->Mode->Info->HorizontalResolution;
++    H    = Gop->Mode->Info->VerticalResolution;
++    Top  = mDualBoot ? 0 : H / 8;
++    St   = MAX (2, MIN (W / (8 * EFI_GLYPH_WIDTH), 16));   // "ruan": 16 x 8 px glyphs on 1600 px
++    Se   = MAX (2, MIN (W / (14 * EFI_GLYPH_WIDTH), 8));   // "Recovery" fits twice over
++    Sf   = MAX (1, Se * 5 / 8);
++    Pad  = Se * 5 / 2;
++    Step = EFI_GLYPH_HEIGHT * Se + 2 * Pad + Se * 4;
++    BarW = W * 3 / 4;
++    Size = EFI_GLYPH_HEIGHT * (St + Se + Sf * 7 / 2) + MENU_SHOWN * Step;  // title, gap, bars, countdown, hint: centred
++    YT   = Top + (H - Top > Size ? (H - Top - Size) / 2 : 0);
++    YE   = YT + EFI_GLYPH_HEIGHT * St + EFI_GLYPH_HEIGHT * Se;
++    YC   = YE + MENU_SHOWN * Step + EFI_GLYPH_HEIGHT * Sf / 2;
++    YH   = YC + EFI_GLYPH_HEIGHT * Sf * 2;
++  }
++
++  Print (L"Ruan Control (text mode %u, scales %u/%u/%u, dual boot %u): Vol+/Vol- move, Power selects, default in %u s\n", Best, St, Se, Sf,
++         (UINT32)mDualBoot, mCfg.MenuTimeout);
++  for (UINTN i = 0; i < MENU_SHOWN; i++) {
+     Print (L"  %u. %s%s\n", i + 1, mMenu[i], i == Default ? L"  (default)" : L"");
+   }
+ 
+@@ -1402,22 +1478,26 @@
+   }
+ 
+   for (;;) {
+-    if (S != 0 && (Redraw || (Timed && Ticks % 100 == 0))) {
++    if (W != 0 && (Redraw || (Timed && Ticks % 100 == 0))) {
+       if (Redraw) {
+-        DrawBig (Gop, Font, Y0, S, L"Ruan Control", FALSE);
+-        for (UINTN i = 0; i < MENU_COUNT; i++) {
+-          UnicodeSPrint (Text, sizeof (Text), L"%s %s", i == Sel ? L">" : L" ", mMenu[i]);
+-          DrawBig (Gop, Font, Y0 + (i + 2) * EFI_GLYPH_HEIGHT * S * 5 / 4, S, Text, i == Sel);
++        FillRect (Gop, 0, Top, W, H - Top, mBg);
++        DrawText (Gop, Font, YT, St, L"ruan", mWhite, mBg);
++        for (UINTN i = 0; i < MENU_SHOWN; i++) {
++          EFI_GRAPHICS_OUTPUT_BLT_PIXEL Bar = (i == Sel) ? mAccent : mBar;
++
++          FillRect (Gop, (W - BarW) / 2, YE + i * Step, BarW, EFI_GLYPH_HEIGHT * Se + 2 * Pad, Bar);
++          DrawText (Gop, Font, YE + i * Step + Pad, Se, mMenu[i], i == Sel ? mWhite : mInk, Bar);
+         }
++
++        DrawText (Gop, Font, YH, Sf, L"Volume: move   Power: select", mDim, mBg);
+       }
+ 
++      FillRect (Gop, 0, YC, W, EFI_GLYPH_HEIGHT * Sf, mBg);
+       if (Timed) {
+-        UnicodeSPrint (Text, sizeof (Text), L"Vol+/Vol-: move  Power: select  (%u s)", (UINT32)((Ticks + 99) / 100));
+-      } else {
+-        UnicodeSPrint (Text, sizeof (Text), L"Vol+/Vol-: move  Power: select       ");
++        UnicodeSPrint (Text, sizeof (Text), L"%s in %u s", mMenu[Default], (UINT32)((Ticks + 99) / 100));
++        DrawText (Gop, Font, YC, Sf, Text, mInk, mBg);
+       }
+ 
+-      DrawBig (Gop, Font, Y0 + (MENU_COUNT + 3) * EFI_GLYPH_HEIGHT * S * 5 / 4, S, Text, FALSE);
+       Redraw = FALSE;
+     }
+ 
+@@ -1440,9 +1520,9 @@
+     Timed  = FALSE;
+     Redraw = TRUE;
+     if (Key.ScanCode == SCAN_UP) {
+-      Sel = (Sel + MENU_COUNT - 1) % MENU_COUNT;
++      Sel = (Sel + MENU_SHOWN - 1) % MENU_SHOWN;
+     } else if (Key.ScanCode == SCAN_DOWN) {
+-      Sel = (Sel + 1) % MENU_COUNT;
++      Sel = (Sel + 1) % MENU_SHOWN;
+     } else {
+       break;  // Power (SCAN_SUSPEND / CR); the keypad has no other keys, so anything else selects too
+     }
+@@ -1452,10 +1532,35 @@
+     FreePool (In);
+   }
+ 
++  if (W != 0) {
++    FillRect (Gop, 0, YC, W, EFI_GLYPH_HEIGHT * Sf, mBg);
++    UnicodeSPrint (Text, sizeof (Text), L"Starting %s ...", mMenu[Sel]);
++    DrawText (Gop, Font, YC, Sf, Text, mWhite, mBg);
++  }
++
+   Print (L"menu: %u. %s\n", Sel + 1, mMenu[Sel]);
+   return Sel;
+ }
+ 
++// Menu "Android": flag for the boot_a shim, then the same reset as the fastboot mark. ABL boots boot_a, the shim sees the flag,
++// clears it and starts Android. Returns only if the flag could not be stored.
++STATIC
++VOID
++BootAndroid (VOID)
++{
++  UINT8 V  = DB_FLAG_ANDROID;
++  int   Rc = DbFlag (TRUE, &V);
++
++  if (Rc == 0 && (Rc = DbFlag (FALSE, &V)) == 0 && V != DB_FLAG_ANDROID) {
++    Rc = 40;
++  }
++
++  Print (L"RuanTest: android flag rc=%d (%02x)\n", Rc, V);
++  if (Rc == 0) {
++    gRT->ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);
++  }
++}
++
+ EFI_STATUS
+ EFIAPI
+ RuanTestEntry (IN EFI_HANDLE ImageHandle, IN EFI_SYSTEM_TABLE *SystemTable)
+@@ -1463,6 +1568,7 @@
+   EFI_LOADED_IMAGE_PROTOCOL *Self;
+   EFI_PHYSICAL_ADDRESS       PushAddr;
+   UINTN                      Choice;
++  UINT8                      Flag = 0;
+ 
+   // BDS arms a 5 min watchdog per boot option; a watchdog reset would boot Android instead of fastboot
+   gBS->SetWatchdogTimer (0, 0, 0, NULL);
+@@ -1478,8 +1584,15 @@
+   mOrigOutputString = gST->ConOut->OutputString;
+   gST->ConOut->OutputString = HookOutputString;
+ 
+-  for (UINTN i = 0; i < ARRAY_SIZE (mCommands); i++) {
+-    RunShell (ImageHandle, Self, mCommands[i]);
++  // the boot_a shim leaves PENDING when it starts UEFI; it is cleared only after a menu choice, so a crash before that
++  // falls back to Android on the next boot (DualBootFlag.h)
++  mDualBoot = DbFlag (FALSE, &Flag) == 0 && Flag == DB_FLAG_PENDING;
++  Print (L"RuanTest: dual boot flag %02x: %s\n", Flag, mDualBoot ? L"power-on menu" : L"RAM boot");
++  if (!mDualBoot) {
++    SdamDump ();
++    for (UINTN i = 0; i < ARRAY_SIZE (mCommands); i++) {
++      RunShell (ImageHandle, Self, mCommands[i]);
++    }
+   }
+ 
+ #if RUAN_DPU_DUMP
+@@ -1491,6 +1604,15 @@
+ #endif
+ 
+   LoadCfg ();
++  if (mDualBoot) {
++    // power-on: no PC session, no probe, and a Windows restart comes back to this menu instead of fastboot
++    mCfg.PcWindow        = 0;
++    mCfg.TouchProbe      = FALSE;
++    mCfg.FastbootOnReset = FALSE;
++    mCfg.MenuTimeout     = mCfg.BootTimeout;
++    Print (L"RuanTest: power-on menu: boot_default=%s boot_timeout=%u\n", mCfg.BootAndroid ? L"android" : L"windows", mCfg.BootTimeout);
++  }
++
+ #if RUAN_TOUCH_PROBE
+ #ifndef RUAN_TOUCH_FORCE
+ #define RUAN_TOUCH_FORCE  0  // 1 = run the touch probe even without touch_probe=1 in ruan.cfg (test builds)
+@@ -1500,7 +1622,9 @@
+   }
+ #endif
+ 
+-  if (!EFI_ERROR (gBS->AllocatePages (AllocateAnyPages, EfiBootServicesData, EFI_SIZE_TO_PAGES (PUSH_CAP), &PushAddr))) {
++  if (mDualBoot) {
++    // no push disk: nothing can reach it without a PC window
++  } else if (!EFI_ERROR (gBS->AllocatePages (AllocateAnyPages, EfiBootServicesData, EFI_SIZE_TO_PAGES (PUSH_CAP), &PushAddr))) {
+     mPush = (UINT8 *)(UINTN)PushAddr;
+     ZeroMem (mPush + PUSH_CAP - BLOCK_SIZE, BLOCK_SIZE);
+     RamDiskInit (&mPushDisk, mPush, PUSH_CAP, FALSE);
+@@ -1511,10 +1635,21 @@
+   GunyahWdtOff ();  // early too, so the SMC results land in the first USB log
+   FindUfs ();
+   RamDiskInit (&mLogDisk, mDisk, mDiskSize, TRUE);
+-  Choice   = RunMenu (mCfg.UsbHost ? MENU_WIN_HOST : MENU_WIN_DEBUG);
+-  mUsbHost = (Choice == MENU_WIN_HOST);
+-  if (Choice == MENU_FASTBOOT) {
++  Choice   = RunMenu (mDualBoot && mCfg.BootAndroid ? MENU_ANDROID : MENU_WINDOWS);
++  mUsbHost = mCfg.UsbHost;  // usb= picks host (keyboard/Ethernet) or device (PC link) mode for Windows
++  if (mDualBoot) {
++    Flag = DB_FLAG_NONE;  // a choice was made: the next boot shows the menu again
++    DbFlag (TRUE, &Flag);
++  }
++
++  if (Choice == MENU_ANDROID) {
++    BootAndroid ();
++    RebootToFastboot ();  // flag not stored: fastboot is the visible, recoverable outcome
++  } else if (Choice == MENU_FASTBOOT) {
+     RebootToFastboot ();
++  } else if (Choice == MENU_RECOVERY) {
++    MarkReason (BR_REBOOT_RECOVERY);
++    gRT->ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);
+   }
+ 
+   // PC link before Windows only if pc_window > 0; "PC link only" always gets one
+@@ -1536,6 +1671,10 @@
+     ServeUsb (FALSE, LOG_WINDOW_S);
+   }
+ 
++  if (mDualBoot) {
++    BootAndroid ();  // Windows did not start: end up in a usable Android
++  }
++
+   RebootToFastboot ();
+   return EFI_SUCCESS;
+ }
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf
+@@ -9,6 +9,7 @@
+ [Sources]
+   RuanTest.c
+   BootResetCore.h
++  DualBootFlag.h
+   DpuScale.c
+   DpuScale.h
+   RuanCfg.h

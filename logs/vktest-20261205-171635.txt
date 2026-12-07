@@ -1,0 +1,115 @@
+178.937s vulkan_freedreno.dll sha256 ok
+178.937s freedreno_icd.aarch64.json sha256 ok
+178.953s vktest.exe sha256 ok
+178.953s run-vktest.ps1 sha256 ok
+178.953s TU_DEBUG=sysmem,noubwc,nolrz,startup mode ''
+179.656s   | vktest: dll C:\ProgramData\ruan\turnip\vulkan_freedreno.dll, TU_DEBUG=sysmem,noubwc,nolrz,startup
+179.656s   | vk_icdNegotiateLoaderICDInterfaceVersion = 0
+179.656s   | ICD interface version 7
+179.656s   | vkCreateInstance = 0
+179.671s   | vkEnumeratePhysicalDevices = 0, count 1
+179.671s   | GPU: Turnip Adreno (TM) 710 (vendor 5143 device 07010000) api 1.4.368 driver 06863063
+179.671s   | driver: turnip Mesa driver / Mesa 27.0.0-devel (git-a4dbdbfc9b) (conformance 1.4.6.1), timestampPeriod 52.083 ns
+179.671s   | heap 0: 64 MiB flags 1
+179.687s   | memory type 0: heap 0 flags 7
+179.687s   | using memory type 0
+179.687s   | vkCreateDevice = 0
+179.687s   | vkCreateBuffer = 0
+179.687s   | vkAllocateMemory = 0
+179.687s   | vkBindBufferMemory = 0
+179.687s   | vkMapMemory = 0
+179.687s   | buffer mapped at 0000022374680000, prefilled deadbeef
+179.703s   | vkCreateCommandPool = 0
+179.703s   | vkAllocateCommandBuffers = 0
+179.703s   | vkCreateFence = 0
+179.703s   | fill: vkBeginCommandBuffer = 0
+179.703s   | fill: vkEndCommandBuffer = 0
+179.718s   | fill: vkQueueSubmit = 0
+179.718s   | fill: vkWaitForFences = 0 (32 ms)
+179.718s   | fill: d[0] = 600df111 d[1] = 600df111 d[16383] = 600df111, mismatches 0
+179.718s   | fill: PASS
+179.718s   | compute: vkCreateShaderModule = 0
+179.718s   | compute: vkCreateDescriptorSetLayout = 0
+179.718s   | compute: vkCreatePipelineLayout = 0
+179.734s   | compute: vkCreateComputePipelines = 0
+179.734s   | compute: pipeline compiled in 15 ms
+179.734s   | compute: vkCreateDescriptorPool = 0
+179.734s   | compute: vkAllocateDescriptorSets = 0
+179.734s   | compute: vkResetFences = 0
+179.734s   | compute: vkResetCommandBuffer = 0
+179.734s   | compute: vkBeginCommandBuffer = 0
+179.75s   | compute: vkEndCommandBuffer = 0
+179.75s   | compute: vkQueueSubmit = 0
+179.75s   | compute: vkWaitForFences = 0 (31 ms)
+179.75s   | compute: d[0] = c0de0000 d[1] = c0de0001 d[16383] = c0de3fff, mismatches 0
+179.75s   | compute: PASS
+179.75s   | vkDeviceWaitIdle = 0
+179.75s   | RESULT: PASS
+179.75s   | TU: info: TU_DEBUG=0xa9
+179.765s   | TU: info: Created an instance
+179.765s   | TU: info: wddm: adapter 0 (luid 00000000:00007ffc): not msm, msm 0.0 chip 00000000
+179.765s   | TU: info: wddm: adapter 1 (luid 00000000:0024da34): ruanwddm, msm 1.9 chip 07010000
+179.765s   | TU: info: TU_AUTOTUNE: Algorithm: BANDWIDTH, Mod Flags: 0x0 (), Metric Flags: 0x2 (SAMPLES )
+179.765s   | TU: info: wddm: GEM_SUBMIT queue 1 bos 5 cmds 1 (cmd0 off 0x0 size 916) -> 0 fence 3502
+179.765s   | TU: info: wddm: GEM_SUBMIT queue 1 bos 6 cmds 1 (cmd0 off 0x0 size 984) -> 0 fence 3503
+179.765s vktest exit 0
+179.781s   st: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+179.781s   st: QueryAdapterInfo type 24 in 4 out 44 -> C00000BB
+179.781s   st: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+179.781s   st: QueryAdapterInfo type 24 in 4 out 44 -> C00000BB
+179.781s   st: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+179.781s   st: CreateDevice (flags 0) pid 0000000000001634 -> FFFFB50DEB5FCD10
+179.796s   st: msm: escape nr 1000 ok (#1)
+179.796s   st: msm: escape nr 40 ok (#1)
+179.796s   st: msm: escape nr 40 ok (#2)
+179.796s   st: msm: escape nr 40 ok (#3)
+179.796s   st: msm: escape nr 40 -> -22
+179.796s   st: msm: first device escape nr 4a in pid 0000000000001634 (device pid 0000000000001634)
+179.796s   st: msm: escape nr 4a ok (#1)
+179.796s   st: msm: escape nr 42 ok (#1)
+179.796s   st: msm: escape nr 43 ok (#1)
+179.812s   st: msm: escape nr 43 ok (#2)
+179.812s   st: msm: escape nr 1001 ok (#1)
+179.812s   st: msm: escape nr 42 ok (#2)
+179.812s   st: msm: escape nr 43 ok (#3)
+179.812s   st: msm: escape nr 1001 ok (#2)
+179.812s   st: msm: escape nr 46 ok (#1)
+179.812s   st: msm: escape nr 47 ok (#1)
+179.812s   st: msm: escape nr 46 -> -22
+179.812s   st: msm: escape nr 46 -> -2
+179.812s   st: msm: escape nr 47 -> -22
+179.828s   st: msm: escape nr 47 ok (#3)
+179.828s   st: msm: escape nr 1002 ok (#1)
+179.828s   st: msm: escape nr 1002 -> -22
+179.828s   st: msm: escape nr 9 ok (#1)
+179.828s   st: msm: escape nr 9 ok (#2)
+179.828s   st: msm: escape nr 4b ok (#1)
+179.828s   st: DestroyDevice FFFFB50DEB5FCD10 in pid 0000000000001634
+179.828s   st: msm: device of pid 0000000000001634 destroyed in its own context (process exited 0): 0 BOs freed, leaked total 0 | escapes ver 1 param 10 new 2 info 4 submit 3503 wait 3 qnew 1 close 2 mmap 2 munmap 2 fails 5 | seq 3501 gpu 3501 | ring wra
+179.843s   st: QueryAdapterInfo type 0 in 0 out 64 -> 00000000
+179.843s   st: CreateDevice (flags 0) pid 0000000000001DA4 -> FFFFB50DEB5FCE70
+179.843s   st: CreateContext node 0 (flags 0)
+179.843s   st: CreateAllocation[0]: 65536 bytes -> FFFFB50DEB5FCD30
+179.843s   st: OpenAllocation x1 (create 1)
+179.843s   st: Render: 16 bytes (first 703d8003), allocations 1, patch in 1, dma segment 0
+179.843s   st: paging MAP_APERTURE alloc FFFFB50DEB5FCD30 seg 1 page 16 x16 pfn0 841290 -> 00000000
+179.843s   st: paging MAP_APERTURE alloc 0000000000000000 seg 1 page 0 x16 pfn0 8413b2 -> 00000000
+179.843s   st: paging UNMAP_APERTURE seg 1 page 16 x16 -> 00000000
+179.859s   st: paging UNMAP_APERTURE seg 1 page 0 x16 -> 00000000
+179.859s   st: DestroyAllocation x1
+179.859s   st:   so far: patches 1 (last allocation segment 1 pa 50010000), ring IBs 1, fence-only 0, ring full 0, submits 1, last submitted 1, completed 1, fence page 1, rptr 8064/8064 rbbm 00000001 cp_hw_fault 00000000, paging ops 4, preempts 0
+179.859s   st:   last IB 50000000 x4 dwords, DMA head after Patch: 00000000 00000000 00000000 00000000 00000000 00000000
+179.859s   st: DestroyContext
+179.859s   st: DestroyDevice FFFFB50DEB5FCE70 in pid 0000000000001DA4
+179.859s   st: msm: device of pid 0000000000001DA4 destroyed in its own context (process exited 0): 0 BOs freed, leaked total 0 | escapes ver 1 param 10 new 2 info 4 submit 3503 wait 3 qnew 1 close 2 mmap 2 munmap 2 fails 5 | seq 3501 gpu 3501 | ring wra
+179.859s   st: CreateDevice (flags 0) pid 00000000000005E0 -> FFFFB50DEB5FC3B0
+179.859s   st: msm: escape nr 1000 ok (#2)
+179.859s   st: msm: escape nr 1000 ok (#3)
+179.875s   st: msm: escape nr 4a ok (#2)
+179.875s   st: msm: escape nr 42 ok (#3)
+179.875s   st: msm: escape nr 1001 ok (#3)
+179.875s   st: msm: escape nr 1002 ok (#3)
+179.875s   st: msm: escape nr 9 ok (#3)
+179.875s   st: msm: escape nr 4b ok (#2)
+179.875s   st: DestroyDevice FFFFB50DEB5FC3B0 in pid 00000000000005E0
+179.875s   st: msm: device of pid 00000000000005E0 destroyed in its own context (process exited 0): 0 BOs freed, leaked total 0 | escapes ver 3 param 15 new 8 info 16 submit 3505 wait 6 qnew 2 close 8 mmap 8 munmap 8 fails 5 | seq 3503 gpu 3503 | ring wr

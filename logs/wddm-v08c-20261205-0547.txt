@@ -1,0 +1,303 @@
+24.75s wddm-v08c GpuMaxStep 4
+27.171s   before: OK problem CM_PROB_NONE ROOT\SYSTEM\0001 driver 1.0.0.3
+27.531s   before: Error problem CM_PROB_FAILED_POST_START ACPI\RUAN0016\0 driver 0.0.1.2
+27.75s   package before: oem45.inf 0.0.1.2
+28.656s   | Microsoft PnP Utility
+28.656s   | 
+28.656s   | Adding driver package:  ruanwddm.inf
+28.671s   | Driver package added successfully.
+28.671s   | Published Name:         oem46.inf
+28.671s   | 
+28.671s   | Total driver packages:  1
+28.687s   | Added driver packages:  1
+28.687s exit 0: C:\Windows\System32\pnputil.exe /add-driver "C:\ProgramData\ruan\wddm\ruanwddm.inf"
+28.984s   | Updating drivers for ACPI\RUAN0016 from C:\ProgramData\ruan\wddm\ruanwddm.inf.
+29s   | Drivers installed successfully.
+29s exit 0: C:\ProgramData\ruan\wddm\devcon.exe update "C:\ProgramData\ruan\wddm\ruanwddm.inf" ACPI\RUAN0016
+29.437s version check: device '0.0.2.0' package '0.0.2.0'
+29.656s deleting stale ruanwddm package oem45.inf 0.0.1.2
+29.984s   | Microsoft PnP Utility
+29.984s   | 
+30s   | Ignoring /force when used with /uninstall to delete driver package.
+30s   | Driver package uninstalled.
+30s   | Driver package deleted successfully.
+30s exit 0: C:\Windows\System32\pnputil.exe /delete-driver oem45.inf /uninstall /force
+30.234s   package after: oem46.inf 0.0.2.0
+Exception calling "CreateSubKey" with "1" argument(s): "The parameter is incorrect.
+"
+At C:\ProgramData\ruan\wddm\wddm-v07.ps1:21 char:3
++   $script:k = [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($ ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : IOException
+ 
+155.14s disabling ROOT\SYSTEM\0001 (Root\RuanGpu must not run with gpucore)
+155.187s   | ROOT\SYSTEM\0001                                            : Disabled
+155.187s   | 1 device(s) disabled.
+155.187s exit 0: C:\ProgramData\ruan\wddm\devcon.exe disable "@ROOT\SYSTEM\0001"
+155.546s   ruangpu devnode now: Error problem CM_PROB_DISABLED
+155.609s this dxgkrnl.sys contains DisableAutoAcpiPostDeivce: True
+155.625s set HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\DisableAutoAcpiPostDeivce = 1
+Exception calling "CreateSubKey" with "1" argument(s): "The parameter is incorrect.
+"
+At C:\ProgramData\ruan\wddm\wddm-v07.ps1:21 char:3
++   $script:k = [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($ ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : IOException
+ 
+155.64s GpuMaxStep now 4
+Exception calling "CreateSubKey" with "1" argument(s): "The parameter is incorrect.
+"
+At C:\ProgramData\ruan\wddm\wddm-v07.ps1:21 char:3
++   $script:k = [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($ ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : IOException
+ 
+155.671s === ACPI GPU0 + gpucore 1..4 : armed; restarting ACPI\RUAN0016\0
+155.843s   | Microsoft PnP Utility
+155.859s   | 
+155.859s   | Restarting device:         ACPI\RUAN0016\0
+155.859s   | Device restarted successfully.
+155.859s   | 
+155.859s exit 0: C:\Windows\System32\pnputil.exe /restart-device "ACPI\RUAN0016\0"
+166.468s after: Arm 0 status OK problem CM_PROB_NONE driver 0.0.2.0
+166.484s   st: ruanwddm 0.0.2.0 StartDevice (render-only; GPU access only via GpuMaxStep) Caps 3; Arm cleared and flushed
+166.484s   st:   prop enumerator -> 00000000 'ACPI'
+166.531s   st:   prop hwid -> 00000000 'ACPI\VEN_RUAN&DEV_0016'
+166.531s   st:   prop location -> C0000034 ''
+166.546s   st:   prop bustype -> 00000000 d7b46895 4942001a (len 16)
+166.546s   st:   prop legacybus -> 00000000 00000011 00000000 (len 4)
+166.546s   st:   prop busnumber -> 00000000 00000000 00000000 (len 4)
+166.546s   st:   prop address -> C0000034 00000000 00000000 (len 0)
+166.546s   st:   prop uinumber -> C0000034 00000000 00000000 (len 158)
+166.546s   st:   DxgkCbGetDeviceInformation -> 00000000 regpath '\REGISTRY\MACHINE\SYSTEM\ControlSet001\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0001' resources 1 mem 180b92000 highest 980000000
+166.546s   st: GPU bring-up: gpucore steps 1..4 (lines in RuanGpuStatus)
+166.546s   st: GPU bring-up -> 00000000
+166.546s   st: aperture init -> 00000000
+166.546s   st: aperture self-test -> 00000000
+166.562s   st: StartDevice ok: 0 sources, 0 children, dxgkrnl interface size 264 version 4003
+166.562s   st:   DRIVERCAPS (Caps 3): wddm 1300 pres 0006c804 flip 00000002 sched 00000015 mm 00000000 nodes 1 preempt 100/100 tdr 1 hiaddr ffffffffff
+166.562s   st: QueryAdapterInfo type 1 in 0 out 552 -> 00000000
+166.562s   st: QueryAdapterInfo type 47 in 0 out 4 -> C00000BB
+166.562s   st: GetNodeMetadata node 0
+166.562s   st: CreateDevice (flags 1)
+166.562s   st: CreateContext node 0 (flags 1)
+166.562s   st: QueryAdapterInfo type 5 in 24 out 32 -> 00000000
+166.562s   st: QueryAdapterInfo type 5 in 24 out 32 -> 00000000
+166.562s   st: QueryAdapterInfo type 10 in 4 out 4 -> 00000000
+166.562s   st: QueryAdapterInfo type 24 in 4 out 44 -> C00000BB
+166.578s   st: QueryAdapterInfo type 24 in 4 out 44 -> C00000BB
+166.578s   st: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+166.578s   st: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+166.578s   st: QueryAdapterInfo type 24 in 4 out 44 -> C00000BB
+166.578s   st: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+166.578s   st: QueryAdapterInfo type 24 in 4 out 44 -> C00000BB
+166.578s   st: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+166.578s PASS (ACPI GPU0 + gpucore 1..4): adapter stays started
+Exception calling "CreateSubKey" with "1" argument(s): "The parameter is incorrect.
+"
+At C:\ProgramData\ruan\wddm\wddm-v07.ps1:21 char:3
++   $script:k = [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($ ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : IOException
+ 
+166.843s --- wddmtest.exe (D3DKMT: device, context, 64 KiB allocation, Render, Lock)
+166.921s   | D3DKMTEnumAdapters2 -> 00000000
+166.921s   | adapter 0: luid 00000000:0000813e sources 0 umd-private -> 00000000 dword0 00000000
+166.921s   | adapter 1: luid 00000000:000e2d65 sources 0 umd-private -> 00000000 dword0 00000000
+166.921s   | adapter 2: luid 00000000:00008178 sources 0 umd-private -> 00000000 dword0 00000000
+166.921s   | D3DKMTCreateDevice -> 00000000
+166.937s   | D3DKMTCreateContext -> 00000000
+166.937s   | context: command buffer 00000274DDFD0000 size 65536, allocation list 16, patch list 16
+166.937s   | D3DKMTCreateAllocation -> 00000000
+166.937s   | allocation handle 40000140
+166.937s   | D3DKMTRender -> 00000000
+166.937s   | D3DKMTLock -> 00000000
+166.937s   | allocation dword0 = 00000000 (C0DExxxx = written by the GPU through the aperture)
+166.953s   | D3DKMTUnlock -> 00000000
+166.953s   | D3DKMTDestroyAllocation -> 00000000
+166.953s   | D3DKMTDestroyContext -> 00000000
+166.953s   | D3DKMTDestroyDevice -> 00000000
+166.953s   | RESULT: calls ok, no GPU marker
+166.968s exit 1: C:\ProgramData\ruan\wddm\wddmtest.exe run
+Exception calling "CreateSubKey" with "1" argument(s): "The parameter is incorrect.
+"
+At C:\ProgramData\ruan\wddm\wddm-v07.ps1:21 char:3
++   $script:k = [Microsoft.Win32.Registry]::LocalMachine.CreateSubKey($ ...
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (:) [], MethodInvocationException
+    + FullyQualifiedErrorId : IOException
+ 
+166.968s --- Status after wddmtest (driver lines: CreateAllocation / OpenAllocation / paging MAP_APERTURE / Render)
+166.984s   st3: ruanwddm 0.0.2.0 StartDevice (render-only; GPU access only via GpuMaxStep) Caps 3; Arm cleared and flushed
+166.984s   st3:   prop enumerator -> 00000000 'ACPI'
+166.984s   st3:   prop hwid -> 00000000 'ACPI\VEN_RUAN&DEV_0016'
+166.984s   st3:   prop location -> C0000034 ''
+166.984s   st3:   prop bustype -> 00000000 d7b46895 4942001a (len 16)
+166.984s   st3:   prop legacybus -> 00000000 00000011 00000000 (len 4)
+166.984s   st3:   prop busnumber -> 00000000 00000000 00000000 (len 4)
+166.984s   st3:   prop address -> C0000034 00000000 00000000 (len 0)
+166.984s   st3:   prop uinumber -> C0000034 00000000 00000000 (len 158)
+166.984s   st3:   DxgkCbGetDeviceInformation -> 00000000 regpath '\REGISTRY\MACHINE\SYSTEM\ControlSet001\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0001' resources 1 mem 180b92000 highest 980000000
+166.984s   st3: GPU bring-up: gpucore steps 1..4 (lines in RuanGpuStatus)
+167s   st3: GPU bring-up -> 00000000
+167s   st3: aperture init -> 00000000
+167s   st3: aperture self-test -> 00000000
+167s   st3: StartDevice ok: 0 sources, 0 children, dxgkrnl interface size 264 version 4003
+167s   st3:   DRIVERCAPS (Caps 3): wddm 1300 pres 0006c804 flip 00000002 sched 00000015 mm 00000000 nodes 1 preempt 100/100 tdr 1 hiaddr ffffffffff
+167s   st3: QueryAdapterInfo type 1 in 0 out 552 -> 00000000
+167s   st3: QueryAdapterInfo type 47 in 0 out 4 -> C00000BB
+167s   st3: GetNodeMetadata node 0
+167s   st3: CreateDevice (flags 1)
+167s   st3: CreateContext node 0 (flags 1)
+167s   st3: QueryAdapterInfo type 5 in 24 out 32 -> 00000000
+167.015s   st3: QueryAdapterInfo type 5 in 24 out 32 -> 00000000
+167.015s   st3: QueryAdapterInfo type 10 in 4 out 4 -> 00000000
+167.015s   st3: QueryAdapterInfo type 24 in 4 out 44 -> C00000BB
+167.015s   st3: QueryAdapterInfo type 24 in 4 out 44 -> C00000BB
+167.015s   st3: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+167.015s   st3: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+167.015s   st3: QueryAdapterInfo type 24 in 4 out 44 -> C00000BB
+167.015s   st3: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+167.015s   st3: QueryAdapterInfo type 24 in 4 out 44 -> C00000BB
+167.015s   st3: QueryAdapterInfo type 25 in 4 out 53 -> C00000BB
+167.031s   st3: QueryAdapterInfo type 0 in 0 out 64 -> 00000000
+167.031s   st3: CreateDevice (flags 0)
+167.031s   st3: CreateContext node 0 (flags 0)
+167.031s   st3: CreateAllocation[0]: 65536 bytes -> FFFFDC89C2F80B70
+167.031s   st3: OpenAllocation x1 (create 1)
+167.031s   st3: Render: 8 bytes (first 70108001), allocations 1, patch in 0, dma segment 0
+167.031s   st3: DestroyAllocation x1
+167.031s   st3: DestroyContext
+167.031s   st3: DestroyDevice
+167.046s --- RuanGpuStatus (gpucore lines; after a reset: the last line names the access)
+167.046s   gpu: ruangpu 1.0.0.6 start (ruanwddm): MaxStep 4 Step3Part 0 (Adreno 710, test only)
+167.046s   gpu: Arm cleared and flushed by ruanwddm before this run
+167.046s   gpu: step 1 probe: gated reads only (gpb_run mode 1) [M]
+167.046s   gpu:   touching GCC+0x81000
+167.046s   gpu:   touching GPUCC
+167.046s   gpu:   gcc ok cfg_ahb 00000009 memnoc 80000003 snoc_dvm 80000001 ddrss_axi 00300001 gpll0_vote 0060257f
+167.046s   gpu:   gpucc cx_gdscr 0022f001 cx_hw 00005ff4 gx_gdscr 0022f001 ahb 00000000 smmu_vote 80000000 cx_gmu 80000221
+167.046s   gpu:   smmu skip (why 0) id0 00000000 id1 00000000; gpu block skip rbbm_status 00000000
+167.062s   gpu:   chip id: gen7 has no chip-id register; Adreno 710 = 0x07010000 from KGSL/DT, written to GMU_GENERAL_10 in step 3
+167.062s   gpu: step 1 ok
+167.062s   gpu: step 2 power: gcc_gpu_cfg_ahb, CX GDSC, GPU-CC ahb + smmu vote (gpb_run mode 3) [M][L gdsc-regulator, gcc-parrot]
+167.062s   gpu:   touching GCC+0x81000
+167.062s   gpu:   touching GPUCC
+167.062s   gpu:   touching CX GDSC (power-up writes)
+167.062s   gpu:   cfg_ahb 00000009>00000009 cx before 0022f001 init 00228001 after f8228800 hw 80001fe0 tries 1 refused 0 powered cx 1 clocks 1 writes 5
+167.062s   gpu:   s2a: GPLL0 GPU votes (GCC 0x162000 bits 15/16) [M][L]
+167.062s   gpu:   s2a: gmu_clk_src 200 MHz, hub_clk_src 150 MHz (GPLL0_DIV; RCG 0x9318/0x93ec) [M][L gpucc-parrot.c, KGSL GMU_FREQ_MIN]
+167.062s   gpu:   s2a: GMU branches cx_gmu (+0xf0 sleep bits) cxo hub_cx_int hub_aon [M][L gpucc-parrot.c]
+167.062s   gpu:   branch +913c = 000002f1
+167.078s   gpu:   branch +9144 = 00000001
+167.078s   gpu:   branch +9148 = 00000001
+167.078s   gpu:   branch +93e8 = 00000001
+167.078s   gpu:   smmu clocks: vote 00000001 cx_gmu 000002f1 hub 00000001 snoc_dvm 00000001
+167.078s   gpu:   reading GMU state (read-only; the GMU stays in reset) [M]
+167.078s   gpu:   gmu sysreset 00000001 boot 00000000 fwinit 00000000 cm3cfg 00004052 hfi 00000000 rpmh 0000000f aoirq 00000000 rsc_status0 00000000
+167.078s   gpu:   reading the GPU SMMU (read-only) [M]
+167.078s   gpu:   smmu survey: id0 4c017e18 id1 40000016 scr0 00210406
+167.078s   gpu:   smmu cb0 @20000 cbar 00000000 sctlr 00980110 ttbr0 01cf4f01c9ed05c2 tcr 1c800a02 | smr0 00000000 s2cr 00020000
+167.078s   gpu:   smmu cb1 @21000 cbar 00000000 sctlr 08168510 ttbr0 c31d20195870e528 tcr 078e0d00 | smr1 00000000 s2cr 00020000
+167.078s   gpu:   smmu cb2 @22000 cbar 00000000 sctlr 113b0312 ttbr0 6a6742e800483048 tcr 23b30c05 | smr2 00000000 s2cr 00020000
+167.093s   gpu:   smmu cb3 @23000 cbar 00000000 sctlr 04352110 ttbr0 2b3acd0e9202703a tcr 23070325 | smr3 00000000 s2cr 00020000
+167.093s   gpu:   smmu cb4 @24000 cbar 00000000 sctlr 28060500 ttbr0 4e6c850f38186e40 tcr 06a14f1c | smr4 00000000 s2cr 00020000
+167.093s   gpu:   smmu cb5 @25000 cbar 00000000 sctlr 00070102 ttbr0 6dcbc0ed324c6aa8 tcr 0f3c0131 | smr5 00000000 s2cr 00020000
+167.093s   gpu:   smmu: GMU (SID 5) -> bank 1 slot 0, GPU (SID 0) -> bank 2 slot 1 (macOS: GMU bank 1, GPU bank 2 slot 1)
+167.093s   gpu: step 2 ok: CX + GMU clocks on, GMU and SMMU readable
+167.093s   gpu: step 3 gmu: firmware, SMMU stream 5, cold boot, HFI, GX on [M][L adreno_gen7_gmu.c]
+167.093s   gpu:   firmware gmu_gen70000.bin: 57272 bytes, sha256 ok
+167.093s   gpu:   TCM write + read back (GMU held in reset)
+167.093s   gpu:   DMA pool 00000009791cf000 + 140000 (write-combined, never freed)
+167.109s   gpu:   8 GMU regions, 65 page-table pool pages used
+167.109s   gpu:   writing the GMU context (SMMU stream 5) [M]
+167.109s   gpu:   smmu gmu: bank 1 slot 0 ttbr0 00010009791cf000 sid 5 mask 0x400
+167.109s   gpu:   GMU register config (KGSL gen7_gmu_register_config) [M][L]
+167.109s   gpu:     -> GMU +0x163c4
+167.109s   gpu:     -> CX_MISC +0xe4
+167.109s   gpu:     -> GMU +0x16070
+167.109s   gpu:     -> GPU +0xf114
+167.109s   gpu:     -> GMU +0x16738
+167.109s   gpu:   CM3_SYSRESET 0: the GMU starts; poll FW_INIT_RESULT for 0x100 (100 ms)
+167.109s   gpu:   fw_init 00000100 after 22 polls
+167.125s   gpu:   PDC + RSC microcode (gen7_load_pdc_ucode / gen7_load_rsc_ucode) [M][L]
+167.125s   gpu:     -> GMU PDC +0x4520
+167.125s   gpu:     -> RSCC +0x10
+167.125s   gpu:   HFI_CTRL_INIT 1, poll HFI_CTRL_STATUS bit 0
+167.125s   gpu:   GMU up, HFI ready (00000001)
+167.125s   gpu:   smmu gmu fsr 00000400 far 0001d644bf087752 fsynr0 00100114
+167.125s   gpu:   reading cmd-db for the rail votes
+167.125s   gpu:   cmd-db ok: gpu vote 01000706 (corner 256) gmu vote 00400202 sh0 50004 mc0 50000 acv 5004c sh2 50074 (found 1)
+167.125s   gpu:   HFI 4 PERF_TBL (58 words)
+167.125s   gpu:   HFI 3 BW_TBL (159 words)
+167.125s   gpu:   HFI 14 CORE_FW_START (1 words)
+167.14s   gpu:   HFI 30 GX_BW_PERF_VOTE (3 words)
+167.14s   gpu:   GMU interrupts: clear, unmask bit 23; OOB GPU SET (HOST2GMU bit 30), poll ack bit 31 (0.5 s)
+167.14s   gpu:   gx_gdscr before 0022f001 pwr 00000003
+167.14s   gpu:   HFI 10 START (0 words)
+167.14s   gpu:   SPTPRAC on (0x1f8c3 = 1), poll GX power status, AHB fence
+167.14s   gpu:   GX on: gx_gdscr f8222800; reading RBBM
+167.14s   gpu:   rbbm_status 00000001 int0 00000000 gbif_halt 00000000 gmu_general10 07010000
+167.14s   gpu: step 3 ok: GMU firmware runs, GX powered
+167.14s   gpu: step 4 cp: gen7 hw_init, SMMU stream 0, SQE, ME_INIT, NOP + CP_MEM_WRITE [M][L gen7_start / gen7_rb_start]
+167.14s   gpu:   firmware a710_sqe.fw: 36308 bytes, sha256 ok
+167.14s   gpu:   hw_init: GBIF, UCHE, NC mode (hbb 14), CP_PROTECT x45, APRIV, HWCG x49
+167.156s   gpu:   stream-0 page tables: SQE (RO) RB MEMPTRS SCRATCH PWRUP at GPU VA 0x40000000+ [M]
+167.156s   gpu:   aperture tables: GPU VA 50000000 + 4000000 -> dummy 000000097927a000, page tables used 3 -> 35 of 64 (before the bank is enabled)
+167.156s   gpu:   smmu gpu: bank 2 slot 1 ttbr0 00000009792cf000 sid 0 mask 0x400
+167.156s   gpu:   CP_RB / SQE base registers, CP_SQE_CNTL = 1 (the SQE starts) [M]
+167.156s   gpu:   submit ME_INIT: 10 dwords, CP_RB_WPTR = 10
+167.156s   gpu:   ME_INIT: rptr 10/10 rbbm_status 00000001 int0 00000000 cp_hw_fault 00000000 cp_int 00000000 (1 polls)
+167.156s   gpu:   submit NOP + CP_MEM_WRITE: 6 dwords, CP_RB_WPTR = 16
+167.156s   gpu:   NOP + CP_MEM_WRITE: rptr 16/16 rbbm_status 00000001 int0 00000000 cp_hw_fault 00000000 cp_int 00000000 (0 polls)
+167.171s   gpu:   scratch[0] = c0ffee01 (wanted C0FFEE01); memptrs rptr 00000010
+167.171s   gpu: step 4 ok: the CP ran SQE microcode, fetched the ring through the SMMU and wrote memory
+167.171s   gpu: run ended: all requested steps ok (MaxStep 4); GMU started 1, GX on 1, SMMU written 1
+167.171s   gpu: aperture: GPU VA 50000000 + 4000000 on bank 2, tables built before the bank went live (s0 tables 35 of 64), unmapped -> dummy 000000097927a000
+167.171s   gpu:   walk aperture base 50000000: l1 00000009792d0003 l2 00000009792d2003 l3 000000097927a603 | ttbr0 00000009792cf000 tcr 00800020 sctlr 00000027 fsr 00000400
+167.171s   gpu:   walk scratch (works) 400a9000: l1 00000009792d0003 l2 00000009792d1003 l3 0000000979278603 | ttbr0 00000009792cf000 tcr 00800020 sctlr 00000027 fsr 00000400
+167.171s   gpu: aperture self-test: map test page 000000097927b000 at 50000000, CP_MEM_WRITE A9E7A001
+167.187s   gpu:   walk after map 50000000: l1 00000009792d0003 l2 00000009792d2003 l3 000000097927b603 | ttbr0 00000009792cf000 tcr 00800020 sctlr 00000027 fsr 00000400
+167.187s   gpu:   submit aperture CP_MEM_WRITE: 4 dwords, CP_RB_WPTR = 20
+167.187s   gpu:   aperture CP_MEM_WRITE: rptr 20/20 rbbm_status 00000001 int0 00000000 cp_hw_fault 00000000 cp_int 00000000 (1 polls)
+167.187s   gpu:   test page[0] = a9e7a001 (want A9E7A001), dummy[0] = 00000000
+167.187s   gpu:   unmapped; CP_MEM_WRITE A9E7B002 to the same GPU VA
+167.187s   gpu:   submit aperture CP_MEM_WRITE: 4 dwords, CP_RB_WPTR = 24
+167.187s   gpu:   aperture CP_MEM_WRITE: rptr 24/24 rbbm_status 00000001 int0 00000000 cp_hw_fault 00000000 cp_int 00000000 (1 polls)
+167.203s   gpu:   test page[0] = a9e7a001 (want A9E7A001), dummy[0] = a9e7b002 (want A9E7B002)
+167.203s   gpu: aperture self-test ok: map, CP write, unmap + TLB invalidate all take effect
+177.5s 10 s later: status OK problem CM_PROB_NONE
+177.5s --- AddLog (last 14)
+177.515s   add: 28959 ms DxgkInitialize -> 00000000
+177.515s   add: 28960 ms AddDevice enter: pdo FFFFDC89B95C4B20 enumerator 'ACPI', live adapters 0
+177.515s   add: 28961 ms AddDevice exit: ok, context FFFFDC89C2DFF0E0
+177.515s   add: 28966 ms StartDevice: context FFFFDC89C2DFF0E0 Arm 0
+177.515s   add: 28971 ms RemoveDevice: context FFFFDC89C2DFF0E0
+177.515s   add: 28973 ms Unload (live adapters 0)
+177.531s   add: 155712 ms DriverEntry 0.0.2.0
+177.531s   add: 155714 ms DxgkInitialize -> 00000000
+177.531s   add: 155715 ms AddDevice enter: pdo FFFFDC89B95C4B20 enumerator 'ACPI', live adapters 0
+177.531s   add: 155716 ms AddDevice exit: ok, context FFFFDC89C2AFE7E0
+177.531s   add: 155719 ms StartDevice: context FFFFDC89C2AFE7E0 Arm 1
+177.546s   add: 155728 ms gpucore run MaxStep 4
+177.546s   add: 155821 ms gpucore -> 00000000
+177.546s   add: 155832 ms aperture -> 00000000
+177.546s --- Microsoft-Windows-DxgKrnl-Admin (last 8)
+177.656s   12/05/2026 05:43:43 id 549 Adapter start failed for VendorId (0x4E415552) failed with the status ({Operation Failed} The requested operation was unsuccessful.), reason (StartAdapter_DdiStartDeviceFailed)
+177.671s   12/05/2026 05:43:24 id 549 Adapter start failed for VendorId (0x4E415552) failed with the status ({Operation Failed} The requested operation was unsuccessful.), reason (StartAdapter_DdiStartDeviceFailed)
+177.671s   12/05/2026 05:34:25 id 549 Adapter start failed for VendorId (0x4E415552) failed with the status ({Operation Failed} The requested operation was unsuccessful.), reason (StartAdapter_DdiStartDeviceFailed)
+177.671s   12/05/2026 05:34:06 id 549 Adapter start failed for VendorId (0x4E415552) failed with the status ({Operation Failed} The requested operation was unsuccessful.), reason (StartAdapter_DdiStartDeviceFailed)
+177.687s   12/05/2026 05:27:57 id 549 Adapter start failed for VendorId (0x4E415552) failed with the status ({Operation Failed} The requested operation was unsuccessful.), reason (StartAdapter_DdiStartDeviceFailed)
+177.687s   12/05/2026 05:26:41 id 549 Adapter start failed for VendorId (0x4E415552) failed with the status ({Operation Failed} The requested operation was unsuccessful.), reason (StartAdapter_DdiStartDeviceFailed)
+177.703s   12/05/2026 05:17:12 id 549 Adapter start failed for VendorId (0x4E415552) failed with the status ({Operation Failed} The requested operation was unsuccessful.), reason (StartAdapter_DdiStartDeviceFailed)
+177.703s   12/05/2026 05:16:48 id 549 Adapter start failed for VendorId (0x4E415552) failed with the status ({Operation Failed} The requested operation was unsuccessful.), reason (StartAdapter_DdiStartDeviceFailed)
+177.984s   display: Unknown problem CM_PROB_PHANTOM SWD\REMOTEDISPLAYENUM\RDPIDD_INDIRECTDISPLAY&SESSIONID_0001 Microsoft Remote Display Adapter
+178s   dwm: 1272
+178s re-enabling ROOT\SYSTEM\0001 (unarmed: touches nothing)
+178.046s   | ROOT\SYSTEM\0001                                            : Enabled
+178.046s   | 1 device(s) are enabled.
+178.062s exit 0: C:\ProgramData\ruan\wddm\devcon.exe enable "@ROOT\SYSTEM\0001"

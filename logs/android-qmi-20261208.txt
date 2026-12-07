@@ -1,0 +1,64 @@
+[DMS Get Operating Mode]
+  response:
+    TLV 0x02 len 4: 00 00 00 00
+    TLV 0x01 len 1: 00
+[DMS Get Capabilities]
+  response:
+    TLV 0x02 len 4: 00 00 00 00
+    TLV 0x01 len 15: 00 00 00 00 00 00 00 00 04 02 04 04 05 08 0a
+    TLV 0x10 len 4: 04 00 00 00
+    TLV 0x11 len 8: 03 00 00 00 00 00 00 00
+    TLV 0x12 len 8: 00 00 00 00 00 00 00 00
+    TLV 0x13 len 38: 02 02 01 02 b8 00 00 00 00 00 00 00 b8 00 00 00 00 00 00 00 01 02 b8 00 00 00 00 00 00 00 b8 00 00 00 00 00 00 00
+    TLV 0x14 len 2: 02 01
+    TLV 0x15 len 17: 02 b8 00 00 00 00 00 00 00 b8 00 00 00 00 00 00 00
+    TLV 0x16 len 11: 02 01 00 00 00 01 01 00 00 00 00
+    TLV 0x17 len 9: 02 04 00 00 00 04 00 00 00
+    TLV 0x18 len 1: 02
+    TLV 0x19 len 17: 02 b8 01 00 00 00 00 00 00 b8 01 00 00 00 00 00 00
+    TLV 0x1a len 38: 02 01 02 02 b8 00 00 00 00 00 00 00 b8 00 00 00 00 00 00 00 02 b8 00 00 00 00 00 00 00 b8 00 00 00 00 00 00 00 00
+    TLV 0x1b len 2: ff ff
+    TLV 0x1c len 11: 02 01 00 00 00 01 02 00 00 00 00
+    TLV 0x1d len 1: 02
+    TLV 0x1e len 57: 02 01 00 00 00 01 00 00 00 06 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 00 00 00 01 00 00 00 06 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+    TLV 0x1f len 4: 01 00 00 00
+[DMS Get Band Capabilities]
+  response:
+    TLV 0x02 len 4: 00 00 00 00
+    TLV 0x01 len 8: 80 01 e8 0c 00 00 02 00
+    TLV 0x10 len 8: 95 00 00 08 80 01 00 00
+    TLV 0x11 len 8: 00 00 00 00 00 00 00 00
+    TLV 0x12 len 16: 07 00 01 00 03 00 05 00 08 00 1c 00 28 00 29 00
+    TLV 0x13 len 16: 07 00 01 00 03 00 05 00 08 00 1c 00 28 00 4e 00
+== pdc type 0
+[PDC List Configs]
+  response:
+    TLV 0x02 len 4: 00 00 00 00
+  indication:
+    TLV 0x01 len 2: 00 00
+    TLV 0x10 len 4: 11 00 00 00
+    TLV 0x11 len 26: 01 00 00 00 00 14 c0 ed 78 63 8c 08 4f 58 5f 58 88 00 34 17 e3 3c 2e e2 b3 a4
+    TLV 0x12 len 1: 00
+[PDC Get Selected Config]
+  response:
+    TLV 0x02 len 4: 00 00 00 00
+  indication:
+    TLV 0x01 len 2: 00 00
+    TLV 0x10 len 4: 22 00 00 00
+    TLV 0x11 len 21: 14 c0 ed 78 63 8c 08 4f 58 5f 58 88 00 34 17 e3 3c 2e e2 b3 a4
+== pdc type 1
+[PDC List Configs]
+  response:
+    TLV 0x02 len 4: 00 00 00 00
+  indication:
+    TLV 0x01 len 2: 00 00
+    TLV 0x10 len 4: 12 00 00 00
+    TLV 0x11 len 626: 19 01 00 00 00 14 3e 7c 86 f0 29 dd 8b 18 52 d6 f7 31 0d 79 13 97 37 8e 69 42 01 00 00 00 14 76 c0 54 c6 e0 d3 1b 67 75 c8 ae 17 ff 5e 14 c9 fc 14 8a 6e 01 00 00 00 14 59 3d 9d 7f 8e 4c 81 85
+    TLV 0x61 len 0:
+[PDC Get Selected Config]
+  response:
+    TLV 0x02 len 4: 00 00 00 00
+  indication:
+    TLV 0x01 len 2: 00 00
+    TLV 0x10 len 4: 23 00 00 00
+    TLV 0x11 len 21: 14 3e 7c 86 f0 29 dd 8b 18 52 d6 f7 31 0d 79 13 97 37 8e 69 42

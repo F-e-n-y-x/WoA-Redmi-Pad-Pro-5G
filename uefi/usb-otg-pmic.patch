@@ -1,0 +1,206 @@
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
+@@ -28,6 +28,7 @@
+ #include "BootResetCore.h"
+ #include "TouchFw.h"
+ #include "TouchGpi.h"
++#include "UsbOtgPmic.h"
+ #include "RuanCfg.h"
+ 
+ #define BLOCK_SIZE     512
+@@ -684,6 +685,7 @@
+ 
+   if (Host) {
+     UsbVbusOn ();
++    PmicOtgOn ();  // after SetVbusSourceEn: PM7250B OTG registers over SPMI (read-only unless RUAN_OTG_WRITE)
+   }
+ 
+   Stop  = Cfg->StopController (Cfg, 0, Host ? USB_DEVICE_MODE_SS : USB_HOST_MODE_XHCI);
+@@ -932,10 +934,7 @@
+     return;
+   }
+ 
+-  if ((IfDis & BIT0) && !EFI_ERROR (TouchSeFifoEnable ())) {
+-    IfDis = RD (SE3 + GENI_IF_DISABLE_RO);
+-  }
+-
++  // TouchSeFifoEnable() faults on ruan (SE_FIFO_IF_DISABLE is protected): not called. Bit-bang/GPI below instead.
+   if (IfDis & BIT0) {
+     { UINT8 Id[7]; Print (L"touch: gpi/bitbang chip id -> %r\n", TouchGpiReadChipId (Id, sizeof Id)); }
+     Print (L"touch: SE3 FIFO interface disabled (GSI-only), FIFO polling impossible, stop\n");
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf
+@@ -14,6 +14,8 @@
+   TouchFw.h
+   TouchGpi.c
+   TouchGpi.h
++  UsbOtgPmic.c
++  UsbOtgPmic.h
+ 
+ [Packages]
+   MdePkg/MdePkg.dec
+--- /dev/null
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/UsbOtgPmic.h
+@@ -0,0 +1,11 @@
++// SPDX-License-Identifier: MIT
++// PM7250B SCHG OTG boost (USB-C VBUS 5 V) probe over the SPMI arbiter. windows/research/usb-otg-pmic.md.
++#ifndef USB_OTG_PMIC_H
++#define USB_OTG_PMIC_H
++
++VOID
++PmicOtgOn (
++  VOID
++  );
++
++#endif
+--- /dev/null
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/UsbOtgPmic.c
+@@ -0,0 +1,148 @@
++// SPDX-License-Identifier: MIT
++// PM7250B SCHG OTG boost on ruan, raw SPMI (arbiter v7, EE 0). Facts:
++//   ruan-live.dts qcom,pm7250b@2 reg <0x08 0x00> = SPMI SID 8; qcom,pm7250b-smb5 dcdc@1100 (otg-* irqs), typec@1500, smb5 status "disabled"
++//   (ADSP ChargerPD owns the charger via pmic_glink, also in UEFI: QcomChargerDxe "use PmicGlink").
++//   ruan kernel drivers/power/supply/qcom/smb5-reg.h: DCDC_CMD_OTG_REG 0x1140 OTG_EN_BIT b0, DCDC_OTG_CFG_REG 0x1153 OTG_EN_SRC_CFG_BIT b1
++//   (0 = software CMD_OTG, 1 = Type-C hardware), TYPE_C_MODE_CFG_REG 0x1544, status 0x1506/08/09/0B; drivers/regulator/qcom_usb_vbus-regulator.c.
++// PPID = SID << 8 | peripheral: DCDC 0x811, TYPEC 0x815. The write needs RUAN_OTG_WRITE 1 AND the arbiter saying EE 0 owns the DCDC APID.
++#include <Uefi.h>
++#include <Library/PrintLib.h>
++#include <Library/UefiBootServicesTableLib.h>
++#include <Library/UefiLib.h>
++
++#include "BootResetCore.h"
++#include "UsbOtgPmic.h"
++
++#ifndef RUAN_OTG_WRITE
++#define RUAN_OTG_WRITE  0  // 1 = set OTG_EN when EE 0 owns the DCDC APID (unverified on hardware; read-only probe first)
++#endif
++
++#define OTG_PPID_DCDC   0x811
++#define OTG_PPID_TYPEC  0x815
++#define OTG_OBS         ((volatile uint32_t *)0x0C440000)
++#define OTG_CHN         ((volatile uint32_t *)0x0C500000)
++
++// br_find's loop with the PPID as a parameter (br_find itself is fixed to the SDAM). -1 = no APID maps this PPID.
++STATIC
++int
++OtgFind (
++  IN  CONST struct br_arbiter  *A,
++  IN  UINT32                   Ppid,
++  OUT int                      *Owner,
++  OUT UINT32                   *Map
++  )
++{
++  UINT32  Apids = A->core[BR_FEATURES / 4] & BR_FEATURES_APIDS_MASK;
++  int     Apid  = -1;
++
++  *Owner = -1;
++  *Map   = 0;
++  for (UINT32 i = 0; i < Apids && i < 1024; i++) {
++    UINT32  M = A->core[(BR_APID_MAP + 4 * i) / 4];
++    int     O;
++
++    if ((M == 0) || (((M >> 8) & 0xfff) != Ppid)) {
++      continue;
++    }
++
++    O = (int)(A->cnfg[(BR_CNFG_OWNER + 4 * i) / 4] & 7u);
++    if ((Apid < 0) || (O == A->ee)) {
++      Apid   = (int)i;
++      *Owner = O;
++      *Map   = M;
++    }
++  }
++
++  return Apid;
++}
++
++// Reads Count registers of one APID and prints them on one line; unreadable ones show as "--". Observer reads need no ownership.
++STATIC
++VOID
++OtgDump (
++  IN CONST struct br_arbiter  *A,
++  IN CONST CHAR16             *Name,
++  IN UINT32                   Ppid,
++  IN CONST UINT8              *Regs,
++  IN UINTN                    Count
++  )
++{
++  CHAR16  Line[160];
++  UINTN   Len;
++  UINT32  Map;
++  int     Owner;
++  int     Apid = OtgFind (A, Ppid, &Owner, &Map);
++  UINT8   V;
++
++  if (Apid < 0) {
++    Print (L"RuanTest: usb otg: %s ppid %03x: no APID\n", Name, Ppid);
++    return;
++  }
++
++  Len = UnicodeSPrint (Line, sizeof (Line), L"%s ppid %03x apid %d owner %d (ee %u) irqown %u", Name, Ppid, Apid, Owner, A->ee,
++          (Map >> 24) & 1);
++  for (UINTN i = 0; i < Count; i++) {
++    if (br_read8 (OTG_OBS, A, Apid, Regs[i], &V) == 0) {
++      Len += UnicodeSPrint (Line + Len, sizeof (Line) - Len * sizeof (CHAR16), L" %02x=%02x", Regs[i], V);
++    } else {
++      Len += UnicodeSPrint (Line + Len, sizeof (Line) - Len * sizeof (CHAR16), L" %02x=--", Regs[i]);
++    }
++  }
++
++  Print (L"RuanTest: usb otg: %s\n", Line);
++}
++
++VOID
++PmicOtgOn (
++  VOID
++  )
++{
++  // type/subtype 04/05; DCDC: CMD_OTG 40, OTG current limit 52, OTG_CFG 53, fault cfg 56, power path 0b.
++  // TYPEC: SNK 06, SRC 08, state machine 09, MISC 0b (b0 CC attached, b6 SNK_SRC_MODE), MODE_CFG 44.
++  STATIC CONST UINT8  DcdcRegs[]  = { 0x04, 0x05, 0x0b, 0x40, 0x52, 0x53, 0x56 };
++  STATIC CONST UINT8  TypecRegs[] = { 0x04, 0x05, 0x06, 0x08, 0x09, 0x0b, 0x44 };
++  struct br_arbiter   Arb         = { (volatile uint32_t *)0x0C400000, (volatile uint32_t *)0x0C42D000, 0 };
++  UINT32              Ver         = Arb.core[0];
++
++  if ((Ver < BR_VERSION_V7_MIN) || (Ver >= BR_VERSION_V8_MIN)) {
++    Print (L"RuanTest: usb otg: arbiter version %08x is not v7, skipped\n", Ver);
++    return;
++  }
++
++  OtgDump (&Arb, L"dcdc", OTG_PPID_DCDC, DcdcRegs, ARRAY_SIZE (DcdcRegs));
++  OtgDump (&Arb, L"typec", OTG_PPID_TYPEC, TypecRegs, ARRAY_SIZE (TypecRegs));
++
++ #if RUAN_OTG_WRITE
++  {
++    int     Owner, Apid;
++    UINT32  Map;
++    UINT8   Cfg = 0, Cmd = 0;
++    int     Rc;
++
++    Apid = OtgFind (&Arb, OTG_PPID_DCDC, &Owner, &Map);
++    if ((Apid < 0) || (Owner != Arb.ee)) {
++      Print (L"RuanTest: usb otg: write skipped, DCDC owner %d is not ee %u\n", Owner, Arb.ee);
++      return;
++    }
++
++    // Same two steps as qcom_usb_vbus-regulator.c: OTG_EN_SRC_CFG = 0 (software control), then CMD_OTG OTG_EN = 1.
++    Rc = br_read8 (OTG_OBS, &Arb, Apid, 0x53, &Cfg);
++    if (Rc == 0) {
++      Rc = br_write8 (OTG_CHN, Apid, 0x53, (UINT8)(Cfg & ~0x02));
++    }
++
++    if (Rc == 0) {
++      Rc = br_read8 (OTG_OBS, &Arb, Apid, 0x40, &Cmd);
++    }
++
++    if (Rc == 0) {
++      Rc = br_write8 (OTG_CHN, Apid, 0x40, (UINT8)(Cmd | 0x01));
++    }
++
++    gBS->Stall (50000);  // boost soft start before the status read-back
++    Print (L"RuanTest: usb otg: write rc=%d (1 timeout, 2 denied/failed) cfg was %02x cmd was %02x\n", Rc, Cfg, Cmd);
++    OtgDump (&Arb, L"dcdc", OTG_PPID_DCDC, DcdcRegs, ARRAY_SIZE (DcdcRegs));
++    OtgDump (&Arb, L"typec", OTG_PPID_TYPEC, TypecRegs, ARRAY_SIZE (TypecRegs));
++  }
++ #endif
++}

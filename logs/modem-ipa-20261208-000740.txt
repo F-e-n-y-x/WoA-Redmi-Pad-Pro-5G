@@ -1,0 +1,89 @@
+00:07:40 android -> bootloader
+00:07:56 fastboot after 12 s
+Finished. Total time: 0.360s
+00:09:30 windows up after 60 s
+Driver package added successfully.
+Published Name:         oem82.inf
+System reboot is needed to complete install operations!
+System reboot is needed to complete install operations!
+flushed
+00:10:11 proper restart
+00:19:22 fastboot after 498 s
+Finished. Total time: 0.361s
+00:20:55 windows up after 60 s
+00:21:55 --- startup task log
+00:20:56.318 --- start
+00:21:09.704 EFS disk 5: IsOffline=False IsReadOnly=False
+00:21:10.749 IOCTL_RUAN_BOOT_MPSS ok=1 err=0
+00:21:56 --- regv
+DriverVersion=1.0.0.10
+QmpModemRc=0x0
+IpaSmp2pRc=0x21
+RmtfsAssignX0=0x0
+RmtfsAssignX1=0x0
+MpssAuthX0=0x0
+MpssAuthResumes=0x502
+Smp435Pre=0x0
+Smp435Post=0x6
+GlinkTxTail=0x58
+GlinkTxHead=0x58
+GlinkRxTail=0x28
+GlinkRxHead=0x28
+00:21:57 --- diag
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=15800 head=15800 | rx(16384) tail=3176 head=3176
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+00:21:58 --- caps
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[UIM Get Card Status] msg 0x002f -> node 0 port 63: send rc=7
+--
+[DMS Get Capabilities] msg 0x0020 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 11: 00 00 00 00 00 00 00 00 04 02 00 
+    TLV 0x10 len 4: 04 00 00 00 
+--
+[DMS Get Band Capabilities] msg 0x0045 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 8: 00 00 00 00 00 00 00 00 
+    TLV 0x10 len 8: 00 00 00 00 00 00 00 00 
+--
+[NAS Get RF Band Information] msg 0x0031 -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+    TLV 0x01 len 1: 00 
+[NAS Get System Selection Preference] msg 0x0034 -> node 0 port 60: send rc=7
+00:21:58 --- online
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+[DMS Set Operating Mode ONLINE] msg 0x002e -> node 0 port 76: send rc=11
+--- t+5 s
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+--- t+30 s
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+--- t+60 s
+    TLV 0x01 len 1: 03 
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+RESULT: PARTIAL (7/8 queries succeeded)
+00:22:58 done

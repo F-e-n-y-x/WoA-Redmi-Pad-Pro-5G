@@ -1,0 +1,103 @@
+diff -ru a/Binaries/ruan/RawFiles/uefipil.cfg b/Binaries/ruan/RawFiles/uefipil.cfg
+--- a/Binaries/ruan/RawFiles/uefipil.cfg	2026-12-03 22:59:34.128124352 +0530
++++ b/Binaries/ruan/RawFiles/uefipil.cfg	2026-12-03 23:06:39.767778798 +0530
+@@ -26,6 +26,7 @@
+ #SPSS
+ ImageFv
+ FULL_ADSP
++FULL_ADSP2
+ 
+ ########################################################################
+ ## 
+@@ -44,13 +45,26 @@
+ ########################################################################\
+ [FULL_ADSP]
+ Type = elf_split
+-#PartiLabel = modem_a
++PartiLabel = modem_a
+ #PartiRootGuid = 
+-PartiGuid = "EBD0A0A2 B9E5 4433 87C0 68B6B72699C7"
++#PartiGuid = "EBD0A0A2 B9E5 4433 87C0 68B6B72699C7"
+ ImagePath = \image\adsp
+ SubsysID = 1
+ ResvMemoryStart = 0x9A200000
+ ResvMemorySize  = 0x02900000
++ImageLoadInfo = Yes
++OverrideElfAddr = Yes
++ProxyGuid = "36FE27E1 33E9 45AD 98DA C88438CA8816"
++
++[FULL_ADSP2]
++Type = elf_split
++PartiLabel = modem_a
++#PartiRootGuid = 
++#PartiGuid = "EBD0A0A2 B9E5 4433 87C0 68B6B72699C7"
++ImagePath = \image\adsp2
++SubsysID = 1
++ResvMemoryStart = 0x9A200000
++ResvMemorySize  = 0x02900000
+ ImageLoadInfo = Yes
+ OverrideElfAddr = Yes
+ ProxyGuid = "36FE27E1 33E9 45AD 98DA C88438CA8816"
+diff -ru a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-03 22:59:34.127928992 +0530
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-03 23:06:39.768779552 +0530
+@@ -36,6 +36,13 @@
+ #define RUAN_WIFI_WPSS  0  // 1 only in the E1 Wi-Fi build (out/uefi-wpss.img): start the WPSS via PILDxe, log, back to fastboot;
+                            // 2 only in the E2 build (out/uefi-wifi.img): start the WPSS, then the normal menu + Windows
+ #endif
++#ifndef RUAN_ADSP_BOOT
++#define RUAN_ADSP_BOOT  0  // 1 only in out/uefi-adspboot.img: boot the ADSP via PILDxe, log, USB log window, back to fastboot;
++                           // 2 only in out/uefi-adspwin.img: boot the ADSP, otg=off, then the normal menu + Windows (adsp-route.md A1/A2)
++#endif
++#if RUAN_ADSP_BOOT
++#include "UsbPd.h"
++#endif
+ #include "DpuScale.h"
+ 
+ #define BLOCK_SIZE     512
+@@ -1532,6 +1539,30 @@
+ 
+   WifiWpssRun ();
+ #endif
++#if RUAN_ADSP_BOOT == 1
++  // A1: no menu, no Windows. The bootloader mark first, so a SoC reset during PAS also lands in fastboot.
++  MarkBootloader ();
++  PdSnapshot (L"adsp-before");
++  AdspBootRun ();
++  PdSnapshot (L"adsp-after");  // 12 s after the load: ChargerPD had time to take Type-C/charging over
++  Print (L"adsp: >>> photograph the panel now (the USB log window follows) <<<\n");
++  SealLog ();
++  ServeUsb (FALSE, LOG_WINDOW_S);
++  RebootToFastboot ();
++#elif RUAN_ADSP_BOOT == 2
++  // A2: the ADSP (ChargerPD) stays running into Windows and owns Type-C/charging: no boost writes from us (otg=off)
++  if (mCfg.FastbootOnReset) {
++    MarkBootloader ();
++  }
++
++  PdSnapshot (L"adsp-before");
++  if (AdspBootRun ()) {
++    mCfg.Otg = RUAN_OTG_OFF;
++    Print (L"RuanTest: adsp up: otg forced off (ChargerPD drives VBUS/roles)\n");
++  }
++
++  PdSnapshot (L"adsp-after");
++#endif
+   Choice   = RunMenu (mCfg.UsbHost ? MENU_WIN_HOST : MENU_WIN_DEBUG);
+   mUsbHost = (Choice == MENU_WIN_HOST);
+   if (Choice == MENU_FASTBOOT) {
+Only in a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest: RuanTest.c.orig
+diff -ru a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-03 22:59:34.128043792 +0530
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-03 23:06:39.765481363 +0530
+@@ -24,6 +24,10 @@
+   QcomSmem.h
+   QcomQmp.c
+   QcomQmp.h
++  SmmuBypass.h
++  UsbPd.c
++  UsbPd.h
++  UsbPdCore.h
+ 
+ [Packages]
+   MdePkg/MdePkg.dec

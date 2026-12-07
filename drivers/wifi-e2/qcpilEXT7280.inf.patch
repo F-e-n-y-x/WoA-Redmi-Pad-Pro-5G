@@ -1,0 +1,62 @@
+--- a/qcpilEXT7280.inf	2026-12-03 10:46:52.468500309 +0530
++++ b/qcpilEXT7280.inf	2026-12-03 10:46:52.469141928 +0530
+@@ -44,46 +44,22 @@
+ Addreg=PILReg_Common
+ 
+ [PILReg_Common]
+-; CAMERA registry values
+-HKR, SubsystemLoad\CAMERA, MemoryAddress,     %REG_DWORD%, 0x85300000
+-HKR, SubsystemLoad\CAMERA, MemoryReservation, %REG_DWORD%, 0x00500000
+-; ADSP registry values
+-HKR, SubsystemLoad\ADSP, MemoryAddress, %REG_DWORD%, 0x85800000
+-; Venus registry values
+-HKR, SubsystemLoad\VENUS, MemoryAddress, %REG_DWORD%, 0x89800000
+-HKR, SubsystemLoad\VENUS, MemoryReservation, %REG_DWORD%, 0x00500000
+-HKR, SubsystemLoad\VENUS, MemoryAlignment, %REG_DWORD%, 0
+-; EVA registry values
+-HKR, SubsystemLoad\EVA, MemoryAddress,     %REG_DWORD%, 0x89D00000
+-HKR, SubsystemLoad\EVA, MemoryReservation, %REG_DWORD%, 0x00500000
+-; IPA registry values
+-HKR, SubsystemLoad\IPA, MemoryAddress,     %REG_DWORD%, 0x8A200000
+-HKR, SubsystemLoad\IPA, MemoryReservation, %REG_DWORD%, 0x0001A000
+-; GFX registry values
+-HKR, SubsystemLoad\GFXSUC, MemoryAddress, %REG_DWORD%, 0x8A21A000
+-HKR, SubsystemLoad\GFXSUC, MemoryReservation, %REG_DWORD%, 0x00002000
+-HKR, SubsystemLoad\GFXSUC, MemoryAlignment, %REG_DWORD%, 0x00001000
+-; CDSP registry values
+-HKR, SubsystemLoad\CDSP, MemoryAddress, %REG_DWORD%, 0x9C700000
+-
+-;DHMS region need to be added as a region under SubsystemLoad like below as we do not want 
+-;PIL to use or operate on this region which is not managed by PIL by any means.
+-;DHMS is managed by QSM device of subsys
+-HKR,SubsystemLoad\DHMS,MemoryAddress,%REG_DWORD%,0x8B200000	
+-HKR,SubsystemLoad\DHMS,MemoryReservation,%REG_DWORD%,0x00600000
+-HKR,SubsystemLoad\DHMS,MemoryAlignment,%REG_DWORD%,0x00100000
+-;0x0 - PIL-Region to be included in PGCM and usable by PIL driver.
+-;0x1 - PIL-Region to be excluded from PGCM and not-usable by PIL driver.
+-;0x2 - PIL-Region to be excluded from PGCM and to be returned to HLOS.
+-HKR,SubsystemLoad\DHMS,MemoryAttribute,%REG_DWORD%,0x1
++; ruan (SM7435) E2: the Kodiak SubsystemLoad entries (CAMERA/ADSP/VENUS/EVA/IPA/GFXSUC/CDSP/DHMS) are removed on purpose.
++; On ruan they land inside running or reserved carveouts (lisa ADSP 0x85800000 = inside ruan wpss_region, VENUS 0x89800000 =
++; inside cdsp_region). Only the WPSS is handled by Windows here, and UEFI already loaded it (qcsubsys "loaded in UEFI" path).
++; ruan carveouts (ruan-live.dts reserved-memory): camera 0x84B00000/0x800000, wpss 0x85300000/0x1900000, video
++; 0x86C00000/0x700000, cdsp 0x89400000/0xA00000, ipa 0x89E00000/0x1A000, gpu 0x89E1A000/0x2000, mpss 0x8BC00000/0xE600000,
++; adsp 0x9A200000/0x2900000 (ADSP is running: never let PIL touch it).
+ 
+ ;Misc
+-HKR,PilConfig,HypProtectionEnabled,%REG_DWORD%,1
+-HKR,PilConfig,DoNotReturnMemoryToHLOS,%REG_DWORD%,0
++; HypProtectionEnabled 0: no hyp mem-assign calls (Gunyah, not QHEE). DoNotReturnMemoryToHLOS 1: qcpil imports
++; MmAddPhysicalMemory; never hand a carveout to Windows.
++HKR,PilConfig,HypProtectionEnabled,%REG_DWORD%,0
++HKR,PilConfig,DoNotReturnMemoryToHLOS,%REG_DWORD%,1
+ 
+-;PGCM
+-HKR,PGCM,BaseAddress,%REG_DWORD%,0x85800000
+-HKR,PGCM,Size,%REG_DWORD%,0x18D00000
++;PGCM = only ruan's wpss_region (the WPSS ELF loads at 0x85300000, span 0x1900000)
++HKR,PGCM,BaseAddress,%REG_DWORD%,0x85300000
++HKR,PGCM,Size,%REG_DWORD%,0x01900000
+ 
+ ;IMEM - this refers to PIL/reloc.Img.load.Info in ipcat - https://ipcatalog.qualcomm.com/memmap/chip/379/map/1217/version/7307/block/7971925
+ HKR,IMEM,BaseAddress,%REG_DWORD%,0x146AA000

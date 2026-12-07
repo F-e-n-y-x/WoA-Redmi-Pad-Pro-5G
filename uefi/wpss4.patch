@@ -1,0 +1,16 @@
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-03 23:39:03.873800901 +0530
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-03 23:39:03.874625191 +0530
+@@ -22,6 +22,13 @@
+   QcomSmem.h
+   QcomQmp.c
+   QcomQmp.h
++  QcomMdt.c
++  QcomMdt.h
++  QcomRpmh.c
++  QcomRpmh.h
++  QcomSmp2p.c
++  QcomSmp2p.h
++  QcomScm.h
+ 
+ [Packages]
+   MdePkg/MdePkg.dec

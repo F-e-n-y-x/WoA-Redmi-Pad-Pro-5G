@@ -1,0 +1,456 @@
+diff -ruN '--exclude=*.c.*' '--exclude=*.inf.*' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.c uefi-bt/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.c
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.c	1970-01-01 05:30:00.000000000 +0530
++++ uefi-bt/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.c	2026-12-05 17:41:23.660190670 +0530
+@@ -0,0 +1,382 @@
++/** @file
++  Bluetooth B1/B2 probe (windows/research/bluetooth.md 6). WCN6750 BT on QUP1 SE5 (DT qcom,qup_uart@a94000), BT_EN gpio35, SW_CTRL gpio61.
++  GENI offsets/sequence: Linux include/linux/soc/qcom/geni-se.h, drivers/soc/qcom/qcom-geni-se.c, drivers/tty/serial/qcom_geni_serial.c.
++  QCA commands: Linux drivers/bluetooth/btqca.c (EDL_PATCH_VER_REQ_CMD), hci_qca.c qca_regulator_init (BT_EN 0 -> 50 ms -> 1 -> 50 ms).
++  Read-only gate first: SE5 must run UART firmware (proto 2) with the FIFO interface on. SE_FIFO_IF_DISABLE (0x2008) is never written:
++  that write faulted on SE3 (touch-fifo.md). Every line starts with "bt:". No loops without a time limit.
++**/
++#include <Library/BaseLib.h>
++#include <Library/UefiBootServicesTableLib.h>
++#include <Library/UefiLib.h>
++#include <Protocol/EFIClock.h>
++#include "BtProbe.h"
++
++#define SE5          0x00A94000UL
++#define QUP1_WRAP    0x00AC0000UL  // qupv3_1_geni_se@ac0000; QUPV3_HW_VER at +4
++#define TLMM_CTL(n)  (0x0F100000UL + 0x1000UL * (n))
++#define TLMM_IO(n)   (TLMM_CTL (n) + 4)
++#define RD(a)        (*(volatile UINT32 *)(UINTN)(a))
++#define WR(a, v)     (*(volatile UINT32 *)(UINTN)(a) = (v))
++#define SR(o)        RD (SE5 + (o))
++#define SW(o, v)     WR (SE5 + (o), (v))
++
++#define BT_EN    35
++#define SW_CTRL  61
++#define SRC_HZ   7372800U  // qcuart7280's source rate for 300..460800 baud (bluetooth.md 2): keeps Windows consistent with B2
++
++// geni-se.h / qcom_geni_serial.c
++#define GENI_FORCE_DEFAULT_REG    0x020
++#define GENI_OUTPUT_CTRL          0x024
++#define GENI_CGC_CTRL             0x028
++#define GENI_STATUS               0x040
++#define GENI_SER_M_CLK_CFG        0x048
++#define GENI_SER_S_CLK_CFG        0x04C
++#define GENI_IF_DISABLE_RO        0x064
++#define GENI_FW_REVISION_RO       0x068
++#define GENI_CLK_SEL              0x07C
++#define SE_UART_LOOPBACK_CFG      0x22C
++#define SE_GENI_DMA_MODE_EN       0x258
++#define SE_UART_TX_TRANS_CFG      0x25C
++#define SE_GENI_TX_PACKING_CFG0   0x260
++#define SE_GENI_TX_PACKING_CFG1   0x264
++#define SE_UART_TX_WORD_LEN       0x268
++#define SE_UART_TX_STOP_BIT_LEN   0x26C
++#define SE_UART_TX_TRANS_LEN      0x270
++#define SE_UART_RX_TRANS_CFG      0x280
++#define SE_GENI_RX_PACKING_CFG0   0x284
++#define SE_GENI_RX_PACKING_CFG1   0x288
++#define SE_UART_RX_WORD_LEN       0x28C
++#define SE_UART_RX_STALE_CNT      0x294
++#define SE_UART_TX_PARITY_CFG     0x2A4
++#define SE_UART_RX_PARITY_CFG     0x2A8
++#define SE_UART_MANUAL_RFR        0x2AC
++#define SE_GENI_M_CMD0            0x600
++#define SE_GENI_M_CMD_CTRL_REG    0x604
++#define SE_GENI_M_IRQ_STATUS      0x610
++#define SE_GENI_M_IRQ_EN          0x614
++#define SE_GENI_M_IRQ_CLEAR       0x618
++#define SE_GENI_S_CMD0            0x630
++#define SE_GENI_S_CMD_CTRL_REG    0x634
++#define SE_GENI_S_IRQ_STATUS      0x640
++#define SE_GENI_S_IRQ_EN          0x644
++#define SE_GENI_S_IRQ_CLEAR       0x648
++#define SE_GENI_TX_FIFOn          0x700
++#define SE_GENI_RX_FIFOn          0x780
++#define SE_GENI_TX_FIFO_STATUS    0x800
++#define SE_GENI_RX_FIFO_STATUS    0x804
++#define SE_GENI_RX_WATERMARK_REG  0x810
++#define SE_GENI_RX_RFR_WATERMARK  0x814
++#define SE_HW_PARAM_0             0xE24
++#define SE_HW_PARAM_1             0xE28
++#define SE_DMA_GENERAL_CFG        0xE30
++#define OPCODE_SHIFT              27
++#define UART_START_TX             1
++#define UART_START_READ           1
++#define M_CMD_DONE                BIT0
++#define S_GENI_CMD_CANCEL         BIT2
++#define M_GENI_CMD_CANCEL         BIT2
++#define FIFO_WC_MASK              0x0FFFFFFFU
++#define S_RX_FIFO_WM_LAST         (BIT26 | BIT27)  // S_RX_FIFO_WATERMARK_EN | S_RX_FIFO_LAST_EN (geni_se_select_fifo)
++
++STATIC UINT32  mMIrqEn, mSIrqEn;  // SE5's IRQ enables as found, restored by BtUartStop (B2 hands qcuart a clean SE)
++
++STATIC
++VOID
++BtPin (
++  IN UINT32  N,
++  IN UINT32  Func,
++  IN UINT32  Pull
++  )
++{
++  UINT32  Old = RD (TLMM_CTL (N));
++
++  WR (TLMM_CTL (N), (Old & ~0x3FFU) | (Func << 2) | Pull);  // drive code 0 = 2 mA (DT drive-strength 2), OE off
++  Print (L"bt: gpio%u ctl %08x -> %08x in=%u\n", N, Old, RD (TLMM_CTL (N)), RD (TLMM_IO (N)) & 1);
++}
++
++STATIC
++VOID
++BtEn (
++  IN UINT32  Level
++  )
++{
++  WR (TLMM_IO (BT_EN), Level << 1);  // GPIO_OUT before OE, so no glitch
++  WR (TLMM_CTL (BT_EN), (RD (TLMM_CTL (BT_EN)) & ~0x3FFU) | BIT9);  // func 0, no pull, 2 mA, OE
++  Print (L"bt: BT_EN=%u (ctl %08x io %08x) sw_ctrl=%u\n", Level, RD (TLMM_CTL (BT_EN)), RD (TLMM_IO (BT_EN)), RD (TLMM_IO (SW_CTRL)) & 1);
++}
++
++// Polled TX of N bytes, one byte per FIFO word (packing below). FALSE on a 500 ms timeout (e.g. CTS never asserted).
++STATIC
++BOOLEAN
++BtTx (
++  IN CONST UINT8  *B,
++  IN UINTN        N
++  )
++{
++  UINT32  Depth = (SR (SE_HW_PARAM_0) >> 16) & 0x3F, Us = 0;
++
++  SW (SE_UART_TX_TRANS_LEN, (UINT32)N);
++  SW (SE_GENI_M_CMD0, UART_START_TX << OPCODE_SHIFT);
++  for (UINTN i = 0; i < N; i++) {
++    while ((SR (SE_GENI_TX_FIFO_STATUS) & FIFO_WC_MASK) >= Depth) {
++      if (Us++ > 500000) {
++        Print (L"bt: tx stuck at byte %u, tx_fifo=%08x status=%08x cts(gpio14)=%u\n", (UINT32)i, SR (SE_GENI_TX_FIFO_STATUS), SR (GENI_STATUS), RD (TLMM_IO (14)) & 1);
++        return FALSE;
++      }
++
++      gBS->Stall (1);
++    }
++
++    SW (SE_GENI_TX_FIFOn, B[i]);
++  }
++
++  for (Us = 0; !(SR (SE_GENI_M_IRQ_STATUS) & M_CMD_DONE); Us++) {
++    if (Us > 500000) {
++      Print (L"bt: tx done timeout m_irq=%08x status=%08x cts(gpio14)=%u\n", SR (SE_GENI_M_IRQ_STATUS), SR (GENI_STATUS), RD (TLMM_IO (14)) & 1);
++      return FALSE;
++    }
++
++    gBS->Stall (1);
++  }
++
++  SW (SE_GENI_M_IRQ_CLEAR, SR (SE_GENI_M_IRQ_STATUS));
++  return TRUE;
++}
++
++// Reads what arrives within Ms milliseconds (stops early once Want bytes are in). Returns the byte count.
++STATIC
++UINTN
++BtRx (
++  OUT UINT8  *B,
++  IN UINTN   Max,
++  IN UINTN   Want,
++  IN UINT32  Ms
++  )
++{
++  UINTN  N = 0;
++
++  for (UINT32 Us = 0; Us < Ms * 1000 && N < Want; Us += 10) {
++    UINT32  Wc = SR (SE_GENI_RX_FIFO_STATUS) & 0x1FFFFFF;
++
++    while (Wc-- && N < Max) {
++      B[N++] = (UINT8)SR (SE_GENI_RX_FIFOn);
++    }
++
++    gBS->Stall (10);
++  }
++
++  return N;
++}
++
++STATIC
++VOID
++BtDump (
++  IN CONST CHAR16  *Tag,
++  IN CONST UINT8   *B,
++  IN UINTN         N
++  )
++{
++  Print (L"bt: %s %u bytes:", Tag, (UINT32)N);
++  for (UINTN i = 0; i < N; i++) {
++    Print (L" %02x", B[i]);
++  }
++
++  Print (L"\n");
++}
++
++// One command, then the reply (H4 event 04 <evt> <len> ...). TRUE if a full event arrived.
++STATIC
++BOOLEAN
++BtCmd (
++  IN CONST CHAR16  *Tag,
++  IN CONST UINT8   *Cmd,
++  IN UINTN         N
++  )
++{
++  UINT8  R[64];
++  UINTN  Got;
++
++  if (!BtTx (Cmd, N)) {
++    Print (L"bt: %s tx incomplete, reading anyway\n", Tag);
++  }
++
++  Got = BtRx (R, sizeof R, 3, 300);
++  if (Got >= 3) {
++    Got += BtRx (R + Got, sizeof R - Got, (UINTN)R[2] + 3 - Got, 300);
++  }
++
++  BtDump (Tag, R, Got);
++  return Got >= 3 && R[0] == 0x04 && Got >= (UINTN)R[2] + 3;
++}
++
++STATIC
++VOID
++BtUartSetup (
++  IN UINT32  Os,
++  IN UINT32  Hz
++  )
++{
++  UINT32  Div = Hz / (115200U * Os), RxDepth = (SR (SE_HW_PARAM_1) >> 16) & 0x3F;
++
++  // geni_se_init + FIFO mode (SE_IRQ_EN, i.e. the GIC line, left alone: UEFI polls)
++  SW (GENI_CGC_CTRL, SR (GENI_CGC_CTRL) | 0x7F);
++  SW (SE_DMA_GENERAL_CFG, SR (SE_DMA_GENERAL_CFG) | 0xF);
++  SW (GENI_OUTPUT_CTRL, 0x7F);
++  SW (GENI_FORCE_DEFAULT_REG, 1);
++  SW (SE_GENI_M_IRQ_CLEAR, 0xFFFFFFFF);
++  SW (SE_GENI_S_IRQ_CLEAR, 0xFFFFFFFF);
++  SW (SE_GENI_DMA_MODE_EN, SR (SE_GENI_DMA_MODE_EN) & ~BIT0);
++  SW (SE_GENI_M_IRQ_EN, mMIrqEn | M_CMD_DONE);  // status bits may be masked by the enables: set them before polling
++  SW (SE_GENI_S_IRQ_EN, mSIrqEn | S_RX_FIFO_WM_LAST);
++  SW (SE_GENI_RX_WATERMARK_REG, 1);
++  SW (SE_GENI_RX_RFR_WATERMARK, RxDepth - 2);
++  // 1 byte per FIFO word, LSB first, both directions (geni_se_config_packing(8 bpw, 1 word))
++  SW (SE_GENI_TX_PACKING_CFG0, 0xF);
++  SW (SE_GENI_TX_PACKING_CFG1, 0);
++  SW (SE_GENI_RX_PACKING_CFG0, 0xF);
++  SW (SE_GENI_RX_PACKING_CFG1, 0);
++  // 8N1, CTS obeyed (UART_CTS_MASK bit1 clear), RFR by hardware, no loopback
++  SW (SE_UART_LOOPBACK_CFG, 0);
++  SW (SE_UART_TX_TRANS_CFG, 0);
++  SW (SE_UART_TX_PARITY_CFG, 0);
++  SW (SE_UART_RX_TRANS_CFG, 0);
++  SW (SE_UART_RX_PARITY_CFG, 0);
++  SW (SE_UART_TX_WORD_LEN, 8);
++  SW (SE_UART_RX_WORD_LEN, 8);
++  SW (SE_UART_TX_STOP_BIT_LEN, 0);
++  SW (SE_UART_RX_STALE_CNT, 8 * 16);
++  SW (SE_UART_MANUAL_RFR, 0);
++  SW (GENI_CLK_SEL, 0);
++  SW (GENI_SER_M_CLK_CFG, (Div << 4) | 1);
++  SW (GENI_SER_S_CLK_CFG, (Div << 4) | 1);
++  SW (SE_GENI_S_CMD0, UART_START_READ << OPCODE_SHIFT);
++  Print (L"bt: uart 115200 os=%u src=%u div=%u rx_depth=%u status=%08x\n", Os, Hz, Div, RxDepth, SR (GENI_STATUS));
++}
++
++STATIC
++VOID
++BtUartStop (
++  VOID
++  )
++{
++  SW (SE_GENI_M_CMD_CTRL_REG, M_GENI_CMD_CANCEL);  // a TX stuck on CTS
++  SW (SE_GENI_S_CMD_CTRL_REG, S_GENI_CMD_CANCEL);
++  gBS->Stall (1000);
++  SW (SE_GENI_M_IRQ_EN, mMIrqEn);
++  SW (SE_GENI_S_IRQ_EN, mSIrqEn);
++  SW (SE_GENI_M_IRQ_CLEAR, 0xFFFFFFFF);
++  SW (SE_GENI_S_IRQ_CLEAR, 0xFFFFFFFF);
++  for (UINT32 i = 0; i < 256 && (SR (SE_GENI_RX_FIFO_STATUS) & 0x1FFFFFF); i++) {
++    (VOID)SR (SE_GENI_RX_FIFOn);  // drain, so the next reader starts clean
++  }
++}
++
++VOID
++BtProbe (
++  IN BOOLEAN  KeepOn
++  )
++{
++  STATIC CONST CHAR8  *Clocks[] = {
++    "gcc_qupv3_wrap_1_m_ahb_clk", "gcc_qupv3_wrap_1_s_ahb_clk", "gcc_qupv3_wrap1_core_2x_clk",
++    "gcc_qupv3_wrap1_core_clk", "gcc_qupv3_wrap1_s5_clk",  // s5 last: its Id is used for the rate below
++  };
++  STATIC CONST UINT8  Ver[]   = { 0x01, 0x00, 0xFC, 0x01, 0x19 };  // EDL_PATCH_CMD 0xFC00, EDL_PATCH_VER_REQ_CMD
++  STATIC CONST UINT8  Reset[] = { 0x01, 0x03, 0x0C, 0x00 };        // HCI_Reset
++  EFI_CLOCK_PROTOCOL  *Clk;
++  UINTN               Id = 0;
++  UINT32              Hz = 0, Fw, Qup, Os;
++  EFI_STATUS          Status;
++
++  Print (L"bt: probe start (%a), SE5 0x%x\n", KeepOn ? "B2 setup only" : "B1 HCI", SE5);
++
++  // 1. clocks (EFI_CLOCK proven on wrap1 + s3 by touchprobe-0451); an unclocked SE access would hang the bus, so stop on any error
++  Status = gBS->LocateProtocol (&gEfiClockProtocolGuid, NULL, (VOID **)&Clk);
++  if (EFI_ERROR (Status)) {
++    Print (L"bt: no clock protocol: %r\n", Status);
++    return;
++  }
++
++  for (UINTN i = 0; i < ARRAY_SIZE (Clocks); i++) {
++    Status = Clk->GetClockID (Clk, Clocks[i], &Id);
++    if (!EFI_ERROR (Status)) {
++      Status = Clk->EnableClock (Clk, Id);
++    }
++
++    Print (L"bt: clk %a id=%u enable=%r\n", Clocks[i], Id, Status);
++    if (EFI_ERROR (Status)) {
++      return;
++    }
++  }
++
++  Status = Clk->SetClockFreqHz (Clk, Id, SRC_HZ, EFI_CLOCK_FREQUENCY_HZ_CLOSEST, &Hz);
++  Print (L"bt: s5 set %u: %r result=%u\n", SRC_HZ, Status, Hz);
++  Hz     = 0;
++  Status = Clk->GetClockFreqHz (Clk, Id, &Hz);
++  Print (L"bt: s5 rate %r %u Hz\n", Status, Hz);
++  if (EFI_ERROR (Status) || (Hz == 0)) {
++    return;
++  }
++
++  // 2. read-only gate (markers first: a bus hang on a read then shows which one on screen)
++  Print (L"bt: reading SE5 0x%x ...\n", SE5 + GENI_FW_REVISION_RO);
++  Fw      = SR (GENI_FW_REVISION_RO);
++  mMIrqEn = SR (SE_GENI_M_IRQ_EN);
++  mSIrqEn = SR (SE_GENI_S_IRQ_EN);
++  Print (L"bt: SE5 fw_rev=%08x proto=%u (2=UART) if_disable=%08x dma_mode=%08x hw0=%08x hw1=%08x status=%08x m_irq_en=%08x s_irq_en=%08x\n",
++         Fw, (Fw >> 8) & 0xFF, SR (GENI_IF_DISABLE_RO), SR (SE_GENI_DMA_MODE_EN), SR (SE_HW_PARAM_0), SR (SE_HW_PARAM_1),
++         SR (GENI_STATUS), mMIrqEn, mSIrqEn);
++  Print (L"bt: reading QUP1 wrapper version 0x%x ...\n", QUP1_WRAP + 4);
++  Qup = RD (QUP1_WRAP + 4);
++  Print (L"bt: qup_ver=%08x\n", Qup);
++  if (((Fw >> 8) & 0xFF) != 2) {
++    Print (L"bt: STOP: SE5 has no UART firmware\n");
++    return;
++  }
++
++  if (SR (GENI_IF_DISABLE_RO) & BIT0) {
++    Print (L"bt: STOP: SE5 FIFO interface disabled (GSI-only, like SE3); qcuart FIFO mode impossible\n");
++    return;
++  }
++
++  // 3. pins: CTS 14 keeper, RTS 15 none, TX 16 none, RX 17 pull-up (qup1_se5 func 1)
++  BtPin (14, 1, 2);
++  BtPin (15, 1, 0);
++  BtPin (16, 1, 0);
++  BtPin (17, 1, 3);
++
++  // QUP >= 2.5 samples 16x, older 32x (qcom_geni_serial get_clk_div_rate); the other one is tried if the chip stays silent
++  Os = (((Qup >> 28) > 2) || (((Qup >> 28) == 2) && (((Qup >> 16) & 0xFFF) >= 5))) ? 16 : 32;
++  BtUartSetup (Os, Hz);
++
++  // 4. chip power: BT_EN low 50 ms, high 100 ms (hci_qca qca_regulator_init; rails + WL_EN from WifiWpssRun)
++  BtEn (0);
++  gBS->Stall (50000);
++  BtEn (1);
++  gBS->Stall (100000);
++  Print (L"bt: sw_ctrl after BT_EN=%u cts(gpio14)=%u\n", RD (TLMM_IO (SW_CTRL)) & 1, RD (TLMM_IO (14)) & 1);
++  {
++    UINT8  Boot[64];
++
++    BtDump (L"boot rx", Boot, BtRx (Boot, sizeof Boot, sizeof Boot, 20));  // line noise / boot event ahead of the first reply
++  }
++
++  if (KeepOn) {
++    BtUartStop ();
++    Print (L"bt: B2 left on: clocks, pins, BT_EN high (Windows qcuart takes over)\n");
++    return;
++  }
++
++  // 5. HCI over H4 at 115200
++  if (!BtCmd (L"ver", Ver, sizeof Ver)) {
++    Os = (Os == 16) ? 32 : 16;
++    BtUartStop ();
++    BtUartSetup (Os, Hz);
++    BtCmd (L"ver(retry os)", Ver, sizeof Ver);
++  }
++
++  Print (L"bt: hci reset %a\n", BtCmd (L"reset", Reset, sizeof Reset) ? "answered" : "NO ANSWER");
++
++  BtUartStop ();
++  BtEn (0);
++  Print (L"bt: probe end\n");
++}
+diff -ruN '--exclude=*.c.*' '--exclude=*.inf.*' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.h uefi-bt/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.h
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.h	1970-01-01 05:30:00.000000000 +0530
++++ uefi-bt/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.h	2026-12-05 17:35:37.881060999 +0530
+@@ -0,0 +1,9 @@
++// Bluetooth B1 (windows/research/bluetooth.md 6): WCN6750 over QUP1 SE5 at 115200, polled GENI FIFO. Run after WifiWpssRun (rails, WL_EN).
++#ifndef BT_PROBE_H
++#define BT_PROBE_H
++// KeepOn FALSE (B1): HCI probe, then BT_EN low. TRUE (B2): clocks/pins/BT_EN only, left on for Windows, no HCI traffic.
++VOID
++BtProbe (
++  IN BOOLEAN  KeepOn
++  );
++#endif
+diff -ruN '--exclude=*.c.*' '--exclude=*.inf.*' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c uefi-bt/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-05 02:42:53.498140834 +0530
++++ uefi-bt/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-05 17:36:48.108094377 +0530
+@@ -31,6 +31,7 @@
+ #include "UsbOtgPmic.h"
+ #include "RuanCfg.h"
+ #include "WifiWpss.h"
++#include "BtProbe.h"
+ #include <Protocol/AcpiTable.h>
+ #include "RuanDbg2.h"
+ 
+@@ -38,6 +39,7 @@
+ #define RUAN_ADSP_BOOT  2  // 2 = ADSP stage 1: start the ADSP (PAS 1) after the WPSS for the Windows entries, then boot on
+ #endif
+ #ifndef RUAN_WIFI_WPSS
++#define RUAN_BT_PROBE  1  // uefi-bt only (windows/research/bluetooth.md 6): 1 = B1 early exit: WifiWpssRun + BtProbe HCI, log, fastboot (no menu, no Windows); 2 = B2: BtProbe(KeepOn) after WifiWpssRun on the Windows path; 0 = off
+ #define RUAN_WIFI_WPSS  2  // 2 = E2a: start WPSS (wpss6 code) after the menu picks Windows, then boot on; 1 only in the E1 Wi-Fi build (out/uefi-wpss.img): start the WPSS via PILDxe, log, back to fastboot
+ #endif
+ 
+@@ -1551,6 +1553,15 @@
+   GunyahWdtOff ();  // early too, so the SMC results land in the first USB log
+   FindUfs ();
+   RamDiskInit (&mLogDisk, mDisk, mDiskSize, TRUE);
++#if RUAN_BT_PROBE == 1
++  // B1: rails/WL_EN/WPSS as the Windows path, then the SE5 gate + HCI probe; the bootloader mark first, so a hang also lands in fastboot
++  MarkBootloader ();
++  WifiWpssRun ();
++  BtProbe (FALSE);
++  SealLog ();
++  ServeUsb (FALSE, LOG_WINDOW_S);
++  RebootToFastboot ();
++#endif
+ #if RUAN_WIFI_WPSS == 1
+   // E1: no menu, no Windows. The bootloader mark first, so a SoC reset during PAS also lands in fastboot.
+   MarkBootloader ();
+@@ -1567,6 +1578,9 @@
+ #if RUAN_WIFI_WPSS == 2
+   if ((Choice == MENU_WIN_HOST) || (Choice == MENU_WIN_DEBUG)) {
+     WifiWpssRun ();  // E2a: WPSS left running into Windows (no Wi-Fi drivers installed yet); result also lands in the RAM log
++#if RUAN_BT_PROBE == 2
++    BtProbe (TRUE);  // B2: SE5 clocks 7.3728 MHz, pins, BT_EN high left on for qcuart/qcbtfmuart
++#endif
+     WifiSmmuBypass ();  // qcwlan enableSMMU=0 sends physical DMA addresses: WLAN streams 0x1C00/0x1C01 to a bypass bank (wifi-reference-diff row 14)
+ #if RUAN_ADSP_BOOT == 2
+     // ADSP stage 1 (research/adsp-stage1.md): PAS 1 via the raw-SMC WPSS path after the WPSS; any failure is only logged and Windows boots on
+diff -ruN '--exclude=*.c.*' '--exclude=*.inf.*' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf uefi-bt/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-04 19:31:00.208116635 +0530
++++ uefi-bt/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-05 17:36:48.108246247 +0530
+@@ -18,6 +18,8 @@
+   UsbOtgPmic.h
+   WifiWpss.c
+   WifiWpss.h
++  BtProbe.c
++  BtProbe.h
+   QcomSmem.c
+   QcomSmem.h
+   QcomQmp.c

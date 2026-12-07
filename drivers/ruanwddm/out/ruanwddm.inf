@@ -1,0 +1,91 @@
+;
+; ruanwddm.inf - ruan Adreno 710 WDDM driver, v0 = render-only skeleton (no GPU access, no user-mode driver). windows/drivers/ruanwddm.
+; Root-enumerated: devcon install ruanwddm.inf Root\RuanWddm. Starts only when Parameters\Arm = 1 and >= 2 min after boot
+; (otherwise Code 10 by design). Status: HKLM\SYSTEM\CurrentControlSet\Services\ruanwddm\Parameters (Status, LastBoot).
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+; TM-A/TM-B: Display class + DXCoreAttributes GPU + WDDM 2.0 physical mode (DisableAutoAcpiPostDeivce=1 keeps BasicDisplay as POST).
+Class       = Display
+ClassGuid   = {4d36e968-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = ruanwddm.cat
+DriverVer   = 12/06/2026,0.0.8.7
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+Fw_Files       = 12,ruangpu   ; same place ruangpu.inf uses: gpucore loads \SystemRoot\System32\drivers\ruangpu\*
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruanwddm.sys = 1
+ruanumd.dll  = 1
+gmu_gen70000.bin = 1
+a710_sqe.fw      = 1
+a710_zap.mbn     = 1
+
+[Manufacturer]
+%Mfg% = Std, NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Desc% = Wddm_Inst, Root\RuanWddm
+%Desc% = Wddm_Inst, RUAN\VEN_5143&DEV_0710   ; child PDO of ruanbus (bus address/number/type supplied)
+%Desc% = Wddm_Inst, ACPI\RUAN0016             ; DSDT GPU0 in out/uefi-gpu-wddm.img (acpi/DSDT_GPU.asl)
+
+[Wddm_Inst.NT]
+CopyFiles    = Wddm_Files, Fw_Files
+FeatureScore = FD
+AddReg       = Wddm_SoftwareKey
+
+; v0.5 (procmon + live test): dxgkrnl's AddAdapter fails with c0000034 until these exist in the adapter's software key.
+; ruanumd.dll is a placeholder without code (the D3D runtime finds no OpenAdapter and skips this adapter).
+[Wddm_SoftwareKey]
+HKR,,UserModeDriverName,0x00010000,%13%\ruanumd.dll,%13%\ruanumd.dll,%13%\ruanumd.dll,%13%\ruanumd.dll
+HKR,,UserModeDriverNameWow,0x00010000,ruanumd.dll,ruanumd.dll,ruanumd.dll,ruanumd.dll
+HKR,,InstalledDisplayDrivers,0x00010000,ruanumd
+; TM-B: DXCORE_HARDWARE_TYPE_ATTRIBUTE_GPU so DXCore + Task Manager list this render-only adapter without a D3D UMD
+HKR,,DXCoreAttributes,0x00010000,"{B69EB219-3DED-4464-979F-A00BD4687006}"
+HKR,,HardwareInformation.MemorySize,0x00000001,00,00,00,20
+HKR,,HardwareInformation.AdapterString,0x00000000,"Qualcomm Adreno 710"
+HKR,,HardwareInformation.ChipType,0x00000000,"Qualcomm Adreno 710 (gen7_3_0)"
+HKR,,HardwareInformation.DacType,0x00000000,"Internal"
+HKR,,HardwareInformation.BiosString,0x00000000,"Mu-Silicium UEFI"
+; v0.8a: dxgkrnl DpiFdoDetectPostDevice makes every ACPI adapter the POST device unless this is nonzero (value name sic); a POST device
+; must not be render-only (StartAdapter_PostDeviceIsRenderOnly). BasicDisplay stays the POST/display device.
+HKLM,SYSTEM\CurrentControlSet\Control\GraphicsDrivers,DisableAutoAcpiPostDeivce,0x00010001,1
+
+[Wddm_Files]
+ruanwddm.sys
+ruanumd.dll   ; v0.5: placeholder UMD (no code) the wddm-v05 script may name in the software key; not referenced by default
+
+[Fw_Files]
+gmu_gen70000.bin
+a710_sqe.fw
+a710_zap.mbn
+
+[Wddm_Inst.NT.Services]
+AddService = ruanwddm, 0x00000002, Wddm_Svc
+
+[Wddm_Svc]
+DisplayName    = %Desc%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 0
+LoadOrderGroup = Video
+ServiceBinary  = %13%\ruanwddm.sys
+AddReg         = Wddm_Svc_AddReg
+
+; 0x00010003 = DWORD no-clobber
+[Wddm_Svc_AddReg]
+HKR,Parameters,Arm,0x00010003,0
+HKR,Parameters,GpuMaxStep,0x00010003,0
+HKR,Parameters,AllowZap,0x00010003,0
+HKR,Parameters,EnableDisplay,0x00010003,0
+
+[Strings]
+Mfg  = "ruan"
+Disk = "ruanwddm install disk"
+Desc = "ruan Adreno 710"

@@ -1,0 +1,18 @@
+diff --git a/windows/drivers/wifi-e2/patch-subsys.py b/windows/drivers/wifi-e2/patch-subsys.py
+index 523d47f..aebdc03 100644
+--- a/windows/drivers/wifi-e2/patch-subsys.py
++++ b/windows/drivers/wifi-e2/patch-subsys.py
+@@ -9,6 +9,13 @@ PATCHES = [
+     (0xBA7E4, bytes.fromhex('f73efd97'), bytes.fromhex('00008052'),
+      '0x1400BD7E4 bl 0x14000D3C0 -> mov w0,#0: skip the RWPS.bin push to PEP. Without qcpep the PEP interface '
+      '{55BECA03-...} list is empty, IoGetDeviceObjectPointer("") = 0xC000003B and AddDevice fails (Code 31)'),
++    # Section 15 (P15a). Inert while WPSS\UefiLoadedSubsysDetectionStatus = 0 (the b.ne at 0x1400DA8E8 skips it).
++    # With the value = 1, QUERY_SUBSYSTEM_LOAD_STATUS stores ctx+0xF70 = 1 (w8 still holds that 1) and returns EXIT,
++    # so CHECK_AND_MARK_IMAGE_AS_PRELOADED (needs SubsysUefiLoadedImageAction = 1) posts IMAGE_LOADED_IN_UEFI without
++    # the qcpil/TZ 0x0200021A query and the SMP2P "slave-kernel" probe. x19/x24/x25 stay valid for 0x1400DB0B4.
++    (0xD78F0, bytes.fromhex('0a9f41f9482d40b9'), bytes.fromhex('88720fb9d1ffff17'),
++     '0x1400DA8F0 ldr x10,[x24,#0x338]; ldr w8,[x10,#0x2c] -> str w8,[x20,#0xf70]; b 0x1400DA838: '
++     'UefiLoadedSubsysDetectionStatus=1 now means "treat WPSS as UEFI-loaded" instead of "skip the check"'),
+ ]
+ 
+ src, dst = sys.argv[1], sys.argv[2]

@@ -1,0 +1,270 @@
+21:49:59 install ruanipab 1.0.0.7
+Microsoft PnP Utility
+
+Adding driver package:  ruanipab.inf
+Driver package added successfully.
+Published Name:         oem79.inf
+System reboot is needed to complete install operations!
+
+Total driver packages:  1
+Added driver packages:  1
+System reboot is needed to complete install operations!
+21:50:01 settle 45 s (registry lazy flush)
+21:52:16 fast reset: 
+21:52:40 fastboot after 5 s
+21:52:40 --- Android detour: real rmtfs buffer
+cat: /name: No such file or directory
+
+21:53:50 fastboot after 15 s
+Sending 'boot.img' (2128 KB)                       OKAY [  0.069s]
+Booting                                            OKAY [  0.295s]
+Finished. Total time: 0.365s
+21:55:25 windows up after 65 s
+21:55:45 --- driver/assign/PAS values
+DriverVersion=1.0.0.7
+RmtfsAssignX0=0x0
+RmtfsAssignX1=0x0
+MpssAuthX0=0x0
+MpssAuthResumes=0x30f
+Smp435Pre=0x0
+Smp435Post=0x6
+GlinkTxTail=0x58
+GlinkTxHead=0x58
+GlinkRxTail=0x28
+GlinkRxHead=0x28
+21:55:46 --- sample 0
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=14472 head=14472 | rx(16384) tail=3440 head=3440
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+qsocket = 1
+DMS (svc 0x02): node 0 port 76 inst 0x01
+NAS (svc 0x03): node 0 port 60 inst 0x01
+WMS (svc 0x05): node 0 port 67 inst 0x01
+UIM (svc 0x0b): node 0 port 68 inst 0x01
+[DMS Get Revision] msg 0x0023 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 "MPSS.DE.3.1.1.c1-00021-NETRANI_GENALL_PACK-1.79677.74  1  [Aug 12 2026 13:14:43]"
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[UIM Get Card Status] msg 0x002f -> node 0 port 68: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x19 len 7: 02 02 02 00 05 00 00 
+    TLV 0x18 len 3: 02 00 00 
+    TLV 0x17 <redacted: SIM identifier>
+    TLV 0x16 len 9: 02 00 00 00 00 00 00 00 00 
+    TLV 0x15 len 3: 02 00 00 
+    TLV 0x11 len 3: 02 02 02 
+    TLV 0x10 len 77: 00 00 ff ff ff ff ff ff 02 01 00 00 00 00 02 02 07 02 0b 00 00 10 a0 00 00 00 87 10 02 ff ff ff
+      ff 89 03 01 00 00 00 03 0a 0a 01 0a 0a 05 01 00 0b 00 00 0c a0 00 00 00 87 10 04 ff ff ff ff 89
+      00 03 0a 0a 00 00 00 02 00 00 00 03 00 
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 2: 80 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get System Info] msg 0x004d -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x2f len 4: 00 00 00 00 
+[WMS Get Routes] msg 0x0033 -> node 0 port 67: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 26: 06 00 00 00 ff 02 00 01 00 01 00 02 00 01 00 03 00 01 00 04 00 01 00 05 ff 02 
+    TLV 0x10 len 1: 00 
+RESULT: PASS (7/7 queries answered)
+21:56:02 --- sample 1
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=15200 head=15200 | rx(16384) tail=4360 head=4360
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+21:56:17 --- sample 2
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=15200 head=15200 | rx(16384) tail=4360 head=4360
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+qsocket = 1
+DMS (svc 0x02): node 0 port 76 inst 0x01
+NAS (svc 0x03): node 0 port 60 inst 0x01
+WMS (svc 0x05): node 0 port 67 inst 0x01
+UIM (svc 0x0b): node 0 port 68 inst 0x01
+[DMS Get Revision] msg 0x0023 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 "MPSS.DE.3.1.1.c1-00021-NETRANI_GENALL_PACK-1.79677.74  1  [Aug 12 2026 13:14:43]"
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[UIM Get Card Status] msg 0x002f -> node 0 port 68: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x19 len 7: 02 02 02 00 05 00 00 
+    TLV 0x18 len 3: 02 00 00 
+    TLV 0x17 <redacted: SIM identifier>
+    TLV 0x16 len 9: 02 00 00 00 00 00 00 00 00 
+    TLV 0x15 len 3: 02 00 00 
+    TLV 0x11 len 3: 02 02 02 
+    TLV 0x10 len 77: 00 00 ff ff ff ff ff ff 02 01 00 00 00 00 02 02 07 02 0b 00 00 10 a0 00 00 00 87 10 02 ff ff ff
+      ff 89 03 01 00 00 00 03 0a 0a 01 0a 0a 05 01 00 0b 00 00 0c a0 00 00 00 87 10 04 ff ff ff ff 89
+      00 03 0a 0a 00 00 00 02 00 00 00 03 00 
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 2: 80 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get System Info] msg 0x004d -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x2f len 4: 00 00 00 00 
+[WMS Get Routes] msg 0x0033 -> node 0 port 67: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 26: 06 00 00 00 ff 02 00 01 00 01 00 02 00 01 00 03 00 01 00 04 00 01 00 05 ff 02 
+    TLV 0x10 len 1: 00 
+RESULT: PASS (7/7 queries answered)
+21:56:33 --- sample 3
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=16120 head=16120 | rx(16384) tail=5496 head=5496
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+21:56:49 --- sample 4
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=16120 head=16120 | rx(16384) tail=5496 head=5496
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+qsocket = 1
+DMS (svc 0x02): node 0 port 76 inst 0x01
+NAS (svc 0x03): node 0 port 60 inst 0x01
+WMS (svc 0x05): node 0 port 67 inst 0x01
+UIM (svc 0x0b): node 0 port 68 inst 0x01
+[DMS Get Revision] msg 0x0023 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 "MPSS.DE.3.1.1.c1-00021-NETRANI_GENALL_PACK-1.79677.74  1  [Aug 12 2026 13:14:43]"
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[UIM Get Card Status] msg 0x002f -> node 0 port 68: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x19 len 7: 02 02 02 00 05 00 00 
+    TLV 0x18 len 3: 02 00 00 
+    TLV 0x17 <redacted: SIM identifier>
+    TLV 0x16 len 9: 02 00 00 00 00 00 00 00 00 
+    TLV 0x15 len 3: 02 00 00 
+    TLV 0x11 len 3: 02 02 02 
+    TLV 0x10 len 77: 00 00 ff ff ff ff ff ff 02 01 00 00 00 00 02 02 07 02 0b 00 00 10 a0 00 00 00 87 10 02 ff ff ff
+      ff 89 03 01 00 00 00 03 0a 0a 01 0a 0a 05 01 00 0b 00 00 0c a0 00 00 00 87 10 04 ff ff ff ff 89
+      00 03 0a 0a 00 00 00 02 00 00 00 03 00 
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 2: 80 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get System Info] msg 0x004d -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x2f len 4: 00 00 00 00 
+[WMS Get Routes] msg 0x0033 -> node 0 port 67: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 26: 06 00 00 00 ff 02 00 01 00 01 00 02 00 01 00 03 00 01 00 04 00 01 00 05 ff 02 
+    TLV 0x10 len 1: 00 
+RESULT: PASS (7/7 queries answered)
+21:57:04 --- sample 5
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=840 head=840 | rx(16384) tail=7016 head=7016
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+21:57:20 --- sample 6
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=840 head=840 | rx(16384) tail=7016 head=7016
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+qsocket = 1
+DMS (svc 0x02): node 0 port 76 inst 0x01
+NAS (svc 0x03): node 0 port 60 inst 0x01
+WMS (svc 0x05): node 0 port 67 inst 0x01
+UIM (svc 0x0b): node 0 port 68 inst 0x01
+[DMS Get Revision] msg 0x0023 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 "MPSS.DE.3.1.1.c1-00021-NETRANI_GENALL_PACK-1.79677.74  1  [Aug 12 2026 13:14:43]"
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[UIM Get Card Status] msg 0x002f -> node 0 port 68: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x19 len 7: 02 02 02 00 05 00 00 
+    TLV 0x18 len 3: 02 00 00 
+    TLV 0x17 <redacted: SIM identifier>
+    TLV 0x16 len 9: 02 00 00 00 00 00 00 00 00 
+    TLV 0x15 len 3: 02 00 00 
+    TLV 0x11 len 3: 02 02 02 
+    TLV 0x10 len 77: 00 00 ff ff ff ff ff ff 02 01 00 00 00 00 02 02 07 02 0b 00 00 10 a0 00 00 00 87 10 02 ff ff ff
+      ff 89 03 01 00 00 00 03 0a 0a 01 0a 0a 05 01 00 0b 00 00 0c a0 00 00 00 87 10 04 ff ff ff ff 89
+      00 03 0a 0a 00 00 00 02 00 00 00 03 00 
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 2: 80 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get System Info] msg 0x004d -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x2f len 4: 00 00 00 00 
+[WMS Get Routes] msg 0x0033 -> node 0 port 67: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 26: 06 00 00 00 ff 02 00 01 00 01 00 02 00 01 00 03 00 01 00 04 00 01 00 05 ff 02 
+    TLV 0x10 len 1: 00 
+RESULT: PASS (7/7 queries answered)
+21:57:35 --- sample 7
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=1616 head=1616 | rx(16384) tail=8080 head=8080
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+21:57:51 --- sample 8
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=1616 head=1616 | rx(16384) tail=8080 head=8080
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+qsocket = 1
+DMS (svc 0x02): node 0 port 76 inst 0x01
+NAS (svc 0x03): node 0 port 60 inst 0x01
+WMS (svc 0x05): node 0 port 67 inst 0x01
+UIM (svc 0x0b): node 0 port 68 inst 0x01
+[DMS Get Revision] msg 0x0023 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 "MPSS.DE.3.1.1.c1-00021-NETRANI_GENALL_PACK-1.79677.74  1  [Aug 12 2026 13:14:43]"
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[UIM Get Card Status] msg 0x002f -> node 0 port 68: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x19 len 7: 02 02 02 00 05 00 00 
+    TLV 0x18 len 3: 02 00 00 
+    TLV 0x17 <redacted: SIM identifier>
+    TLV 0x16 len 9: 02 00 00 00 00 00 00 00 00 
+    TLV 0x15 len 3: 02 00 00 
+    TLV 0x11 len 3: 02 02 02 
+    TLV 0x10 len 77: 00 00 ff ff ff ff ff ff 02 01 00 00 00 00 02 02 07 02 0b 00 00 10 a0 00 00 00 87 10 02 ff ff ff
+      ff 89 03 01 00 00 00 03 0a 0a 01 0a 0a 05 01 00 0b 00 00 0c a0 00 00 00 87 10 04 ff ff ff ff 89
+      00 03 0a 0a 00 00 00 02 00 00 00 03 00 
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 2: 80 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get System Info] msg 0x004d -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x2f len 4: 00 00 00 00 
+[WMS Get Routes] msg 0x0033 -> node 0 port 67: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 26: 06 00 00 00 ff 02 00 01 00 01 00 02 00 01 00 03 00 01 00 04 00 01 00 05 ff 02 
+    TLV 0x10 len 1: 00 
+RESULT: PASS (7/7 queries answered)
+21:58:07 done

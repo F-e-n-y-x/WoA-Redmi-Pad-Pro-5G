@@ -1,0 +1,115 @@
+--- a/qcsubsys_ext_adsp7280.inf
++++ b/qcsubsys_ext_adsp7280.inf
+@@ -16,7 +16,7 @@
+ ClassGuid={e2f84ce7-8efa-411c-aa69-97454ca4cb57}
+ ExtensionId={ee01ef1a-c067-43ad-9a1b-5fdec6887c1b}
+ Provider=%QUALCOMM%
+-DriverVer = 06/12/2024,2.0.4056.4400
++DriverVer = 06/12/2024,2.0.4056.4401
+ CatalogFile=qcsubsys_ext_adsp7280.cat
+ PnpLockDown=1
+ 
+@@ -65,46 +65,9 @@
+ 1 = %DiskId1%
+ 
+ [SourceDisksFiles]
+-WmaStdDecoderModule.so.1 = 1,\ADSP
+-WmaProDecoderModule.so.1 = 1,\ADSP
+-VorbisDecoderModule.so.1 = 1,\ADSP
+-sm_fluence_sb_module_fvx.so.1 = 1,\ADSP
+-smecns_v2_module_fvx.so.1 = 1,\ADSP
+-SVACmnModule.so.1 = 1,\ADSP
+-SbcDecoderModule.so.1 = 1,\ADSP
+-SAPlusCmnModule.so.1 = 1,\ADSP
+-mm_fluence_sb_module_fvx.so.1 = 1,\ADSP
+-mmecns_module.so.1 = 1,\ADSP
+-MIC2AMBModule.so.1 = 1,\ADSP
+-map_SHARED_LIBS_kodiak.adsp.prodQ.txt = 1,\ADSP
+-map_AVS_SHARED_LIBS_kodiak.adsp.prodQ.txt = 1,\ADSP
+-libsysmon_skel.so = 1,\ADSP
+-libsysmonquery_skel.so = 1,\ADSP
+-libsysmondomain_skel.so = 1,\ADSP
+-libstabilitydomain_skel.so = 1,\ADSP
+-LdacModule.so.1 = 1,\ADSP
+-HeaacDecoderModule.so.1 = 1,\ADSP
+-fluence_pro_vr_module_fvx.so.1 = 1,\ADSP
+-fluence_pro_vc_module_fvx.so.1 = 1,\ADSP
+-fluence_nn_module_fvx.so.1 = 1,\ADSP
+-fluence_ef_module_fvx.so.1 = 1,\ADSP
+-fluence_bs_module_fvx.so.1 = 1,\ADSP
+-fluence_sm_module_fvx.so.1 = 1,\ADSP
+-fluence_voiceplus_module.so.1 = 1,\ADSP
+-FlacDecoderModule.so.1 = 1,\ADSP
+-ffv_module_fvx.so.1 = 1,\ADSP
+-fastrpc_shell_0 = 1,\ADSP
+-CFCMModule.so.1 = 1,\ADSP
+-celt_enc_module.so.1 = 1,\ADSP
+-AudioSphereModule.so.1 = 1,\ADSP
+-ApeDecoderModuleodule.so.1 = 1,\ADSP
+-AlacDecoderModule.so.1 = 1,\ADSP
+-EtsiAmrWbPlusDecModule.so.1 = 1,\ADSP
+-EtsiEaacPlusEncAndCmnModule.so.1 = 1,\ADSP
+ adspua.jsn = 1
+ adsps.jsn = 1
+ adspr.jsn = 1
+-qcadsp7280.mbn = 1
+ RADS.bin=1
+ 
+ [ControlFlags]
+@@ -137,22 +100,25 @@
+ %PDSR.DeviceDesc%=PDSR_Device_JSN_EXT,ACPI\VEN_QCOM&DEV_06DF&SUBSYS_IDP07280
+ 
+ [SUBSYS_Device_ADSP_ext.NT]
+-CopyFiles=WmaStdDecoderModule.so.1,WmaProDecoderModule.so.1,VorbisDecoderModule.so.1,sm_fluence_sb_module_fvx.so.1,smecns_v2_module_fvx.so.1,SVACmnModule.so.1,SbcDecoderModule.so.1,SAPlusCmnModule.so.1,mm_fluence_sb_module_fvx.so.1,mmecns_module.so.1,MIC2AMBModule.so.1,map_SHARED_LIBS_kodiak.adsp.prodQ.txt,map_AVS_SHARED_LIBS_kodiak.adsp.prodQ.txt,libsysmon_skel.so,libsysmonquery_skel.so,libsysmondomain_skel.so,libstabilitydomain_skel.so,LdacModule.so.1,HeaacDecoderModule.so.1,fluence_pro_vr_module_fvx.so.1,fluence_pro_vc_module_fvx.so.1,fluence_nn_module_fvx.so.1,fluence_ef_module_fvx.so.1,fluence_bs_module_fvx.so.1,fluence_sm_module_fvx.so.1,fluence_voiceplus_module.so.1,FlacDecoderModule.so.1,ffv_module_fvx.so.1,fastrpc_shell_0,CFCMModule.so.1,celt_enc_module.so.1,AudioSphereModule.so.1,ApeDecoderModuleodule.so.1,AlacDecoderModule.so.1,EtsiAmrWbPlusDecModule.so.1,EtsiEaacPlusEncAndCmnModule.so.1,SOFiles_ADSP,Files_ADSP
++; ruan: lisa Elite ADSP payload dropped (qcadsp7280.mbn must never load on ruan, AudioReach ADSP; .so modules are not in the
++; source tree). Only RADS.bin is copied, as RWPS.bin for the WPSS.
++CopyFiles=SOFiles_ADSP,Files_ADSP
+ AddReg=SUBSYSReg
+ 
+ [SUBSYS_Device_ADSP_ext.NT.HW]
+ AddReg=SUBSYSReg_common,HashMapping_ADSP,ADSP_PDInfo,ADSP_Children,SUBSYSReg_ADSP_HW
+ 
+ [Files_ADSP]
+-qcadsp7280.mbn
+ RADS.bin
+ 
+ [SUBSYSReg]
+-;Image path for ADSP image
+-HKR,ADSP,"ImagePath",%REG_SZ%,"%13%\qcadsp7280.mbn"
+-HKR,ADSP,"RPE_RestartingClientList",%REG_MULTI_SZ%,%GUID_ADSP_DEVINTERFACE_GLINK%
++; ruan: no ImagePath, like the WPSS ext INF: UEFI starts the ADSP (TZ PAS 1), qcsubsys keeps it running (Action 1)
++; ruan: empty, no subsystem restart possible here (same as WPSS, research/wifi-reference-diff.md)
++HKR,ADSP,"RPE_RestartingClientList",%REG_MULTI_SZ%,""
+ ;Interfaces needed by ADSP
+-HKR,ADSP,"Interfaces",%REG_MULTI_SZ%,%GUID_DEVINTERFACE_PIL_TZ%,%GUID_DEVINTERFACE_FASTRPC%,%GUID_DEVINTERFACE_GLINK%
++; ruan: PIL_TZ dropped (no TrEE PassThrough driver, research/wifi-port.md 15c) and FastRPC dropped (no fastrpc driver);
++; TFTP + GLINK as for the WPSS
++HKR,ADSP,"Interfaces",%REG_MULTI_SZ%,%GUID_TFTP_INTERFACE%,%GUID_DEVINTERFACE_GLINK%
+ ;MANU
+ HKR,ADSP,"MANU",%REG_DWORD%,0x06be0baf
+ ; WDOG bite workaround handling configuration
+@@ -160,10 +126,15 @@
+ ;Reg key to decide if we want to skip checking  for a UEFI loaded subsystem
+ ; 1 - Skip the check
+ ; 0 - Check for uefi loaded subsystem
+-HKR,ADSP,"UefiLoadedSubsysDetectionStatus",%REG_DWORD%,0x1
++HKR,ADSP,"UefiLoadedSubsysDetectionStatus",%REG_DWORD%,0x0
++; ruan: our UEFI starts the ADSP through TZ PAS 1. Action 1 = keep the UEFI-loaded image running (2 = shut down + reload).
++HKR,ADSP,"SubsysUefiLoadedImageAction",%REG_DWORD%,0x1
++HKR,ADSP,"UefiLoadedImageTZProcID",%REG_DWORD%,0x1
+ 
+ [SUBSYSReg_common]
+ HKR,,"WaitForVolStartupAppComplete",%REG_DWORD%,1
++; ruan: no ImagePath (image comes from UEFI): qcsubsys needs this =1 or AddDevice fails 0xC0000182 (as the WPSS ext INF)
++HKR,,"DynamicallyObtainedImageConfig",%REG_DWORD%,0x1
+ ;PathMappingKeyName defines the subkey name under protocol key,
+ ;where subsys will look for local-remote path mappings. The default value is "Default".
+ ;If overwritten by OEMs, they must ensure to generate path mappings under this subkey.
+@@ -477,6 +448,7 @@
+ GUID_DEVINTERFACE_PIL_TZ = "{E2EB84C1-4068-4994-A48F-F3AC0D38DC29}"
+ GUID_DEVINTERFACE_FASTRPC = "{E022FF1A-C06C-42D8-94FE-90D876FC0B75}"
+ GUID_DEVINTERFACE_GLINK = "{F9D15453-8335-434c-AA72-FCD925F135F3}"
++GUID_TFTP_INTERFACE = "{107A41BF-EB76-4FB8-A567-E7EF56968BBE}"
+ GUID_ADSP_DEVINTERFACE_GLINK = "{99CA9C16-4E1E-4970-B49E-2CA56753588B}"
+ 
+ ;PD GUIDs and names

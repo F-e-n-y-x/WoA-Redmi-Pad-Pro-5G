@@ -1,0 +1,308 @@
+diff --git a/Silicon/Qualcomm/QcomPkg/Library/PlatformBootManagerLib/PlatformBootManager.c b/Silicon/Qualcomm/QcomPkg/Library/PlatformBootManagerLib/PlatformBootManager.c
+index 97c29d39..35f958ea 100644
+--- a/Silicon/Qualcomm/QcomPkg/Library/PlatformBootManagerLib/PlatformBootManager.c
++++ b/Silicon/Qualcomm/QcomPkg/Library/PlatformBootManagerLib/PlatformBootManager.c
+@@ -1,93 +1,126 @@
+-#include <Library/DebugLib.h>
+-#include <Library/UefiBootServicesTableLib.h>
+-#include <Library/DeviceBootManagerLib.h>
+-#include <Library/RfsProtectionLib.h>
+-
+-STATIC
+-VOID
+-DummyNotify (
+-  IN EFI_EVENT Event,
+-  IN VOID     *Context) 
+-{
+-  return;
+-}
+-
+-EFI_HANDLE
+-EFIAPI
+-DeviceBootManagerBeforeConsole (
+-  OUT EFI_DEVICE_PATH_PROTOCOL  **DevicePath,
+-  OUT BDS_CONSOLE_CONNECT_ENTRY **PlatformConsoles)
+-{
+-  return NULL;
+-}
+-
+-EFI_DEVICE_PATH_PROTOCOL**
+-EFIAPI
+-DeviceBootManagerAfterConsole ()
+-{
+-  EFI_STATUS Status;
+-  EFI_EVENT  InitEvent;
+-
+-  // Create SD Card Init Event
+-  Status = gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, DummyNotify, NULL, &gSdCardInitGuid, &InitEvent);
+-  if (EFI_ERROR (Status)) {
+-    DEBUG ((EFI_D_ERROR, "%a: Failed to Create SD Card Init Event! Status = %r\n", __FUNCTION__, Status));
+-    return NULL;
+-  }
+-
+-  // Init SD Card
+-  gBS->SignalEvent (InitEvent);
+-  gBS->CloseEvent  (InitEvent);
+-
+-  return NULL;
+-}
+-
+-EFI_DEVICE_PATH_PROTOCOL**
+-EFIAPI
+-DeviceBootManagerOnDemandConInConnect ()
+-{
+-  EFI_STATUS Status;
+-  EFI_EVENT  InitEvent;
+-
+-  // Create USB Controller Start Event
+-  Status = gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, DummyNotify, NULL, &gUsbControllerInitGuid, &InitEvent);
+-  if (EFI_ERROR (Status)) {
+-    DEBUG ((EFI_D_ERROR, "%a: Failed to Create USB Port Controller Start Event! Status = %r\n", __FUNCTION__, Status));
+-    return NULL;
+-  }
+-
+-  // Start USB Controller
+-  gBS->SignalEvent (InitEvent);
+-  gBS->CloseEvent  (InitEvent);
+-
+-  return NULL;
+-}
+-
+-VOID
+-EFIAPI
+-DeviceBootManagerProcessBootCompletion (OUT EFI_BOOT_MANAGER_LOAD_OPTION *BootOption)
+-{
+-  return;
+-}
+-
+-EFI_STATUS
+-EFIAPI
+-DeviceBootManagerPriorityBoot (IN OUT EFI_BOOT_MANAGER_LOAD_OPTION *BootOption)
+-{
+-  return EFI_SUCCESS;
+-}
+-
+-VOID
+-EFIAPI
+-DeviceBootManagerUnableToBoot ()
+-{
+-  return;
+-}
+-
+-VOID
+-EFIAPI
+-DeviceBootManagerBdsEntry ()
+-{
+-  // Protect Shared RFS Area
+-  ProtectRfsSharedArea ();
+-}
++#include <Library/DebugLib.h>
++#include <Library/UefiBootServicesTableLib.h>
++#include <Library/DeviceBootManagerLib.h>
++#include <Library/RfsProtectionLib.h>
++#include <Library/UefiRuntimeServicesTableLib.h>
++
++#include "BootResetCore.h"  // copied from macOS/unixnu-ruan/package (PMIC reboot-reason via SPMI, proven on ruan)
++
++// ruan Windows tree: backstop so a hung test image still ends in fastboot
++#define RUAN_FASTBOOT_AFTER_S  3600  // backstop: RuanTest restarts itself; long enough for a UFS backup copy
++
++STATIC
++VOID
++EFIAPI
++RuanFastbootTimer (
++  IN EFI_EVENT Event,
++  IN VOID     *Context)
++{
++  // SPMI windows from ruan-live.dts spmi@c42d000, EE 0; inside the AOSS device mapping of MemoryMapLib
++  struct br_arbiter Arb = { (volatile uint32_t *)0x0C400000, (volatile uint32_t *)0x0C42D000, 0 };
++  struct br_found   Found;
++  UINT8             Before = 0, After = 0;
++  int               Rc = br_find (&Arb, &Found);
++
++  if (Rc == 0 && Found.owner == Arb.ee) {
++    Rc = br_set_bootloader ((volatile uint32_t *)0x0C440000, (volatile uint32_t *)0x0C500000, &Arb, Found.apid, &Before, &After);
++  }
++
++  DEBUG ((EFI_D_ERROR, "%a: reboot reason mark rc=%d (%02x -> %02x), resetting\n", __FUNCTION__, Rc, Before, After));
++  // If the mark failed this is a plain restart (Android boots), never a write anywhere else
++  gRT->ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);
++}
++
++STATIC
++VOID
++DummyNotify (
++  IN EFI_EVENT Event,
++  IN VOID     *Context) 
++{
++  return;
++}
++
++EFI_HANDLE
++EFIAPI
++DeviceBootManagerBeforeConsole (
++  OUT EFI_DEVICE_PATH_PROTOCOL  **DevicePath,
++  OUT BDS_CONSOLE_CONNECT_ENTRY **PlatformConsoles)
++{
++  return NULL;
++}
++
++EFI_DEVICE_PATH_PROTOCOL**
++EFIAPI
++DeviceBootManagerAfterConsole ()
++{
++  EFI_STATUS Status;
++  EFI_EVENT  InitEvent;
++
++  // Create SD Card Init Event
++  Status = gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, DummyNotify, NULL, &gSdCardInitGuid, &InitEvent);
++  if (EFI_ERROR (Status)) {
++    DEBUG ((EFI_D_ERROR, "%a: Failed to Create SD Card Init Event! Status = %r\n", __FUNCTION__, Status));
++    return NULL;
++  }
++
++  // Init SD Card
++  gBS->SignalEvent (InitEvent);
++  gBS->CloseEvent  (InitEvent);
++
++  return NULL;
++}
++
++EFI_DEVICE_PATH_PROTOCOL**
++EFIAPI
++DeviceBootManagerOnDemandConInConnect ()
++{
++  EFI_STATUS Status;
++  EFI_EVENT  InitEvent;
++
++  // Create USB Controller Start Event
++  Status = gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, DummyNotify, NULL, &gUsbControllerInitGuid, &InitEvent);
++  if (EFI_ERROR (Status)) {
++    DEBUG ((EFI_D_ERROR, "%a: Failed to Create USB Port Controller Start Event! Status = %r\n", __FUNCTION__, Status));
++    return NULL;
++  }
++
++  // Start USB Controller
++  gBS->SignalEvent (InitEvent);
++  gBS->CloseEvent  (InitEvent);
++
++  return NULL;
++}
++
++VOID
++EFIAPI
++DeviceBootManagerProcessBootCompletion (OUT EFI_BOOT_MANAGER_LOAD_OPTION *BootOption)
++{
++  return;
++}
++
++EFI_STATUS
++EFIAPI
++DeviceBootManagerPriorityBoot (IN OUT EFI_BOOT_MANAGER_LOAD_OPTION *BootOption)
++{
++  return EFI_SUCCESS;
++}
++
++VOID
++EFIAPI
++DeviceBootManagerUnableToBoot ()
++{
++  return;
++}
++
++VOID
++EFIAPI
++DeviceBootManagerBdsEntry ()
++{
++  // Protect Shared RFS Area
++  ProtectRfsSharedArea ();
++
++  EFI_EVENT FastbootEvent;
++  if (!EFI_ERROR (gBS->CreateEvent (EVT_TIMER | EVT_NOTIFY_SIGNAL, TPL_CALLBACK, RuanFastbootTimer, NULL, &FastbootEvent))) {
++    gBS->SetTimer (FastbootEvent, TimerRelative, (UINT64)RUAN_FASTBOOT_AFTER_S * 10000000);
++  }
++}
+diff --git a/Silicon/Qualcomm/QcomPkg/Library/PlatformBootManagerLib/PlatformBootManagerLib.inf b/Silicon/Qualcomm/QcomPkg/Library/PlatformBootManagerLib/PlatformBootManagerLib.inf
+index 73533646..e340d692 100644
+--- a/Silicon/Qualcomm/QcomPkg/Library/PlatformBootManagerLib/PlatformBootManagerLib.inf
++++ b/Silicon/Qualcomm/QcomPkg/Library/PlatformBootManagerLib/PlatformBootManagerLib.inf
+@@ -1,25 +1,27 @@
+-[Defines]
+-  INF_VERSION                    = 0x00010005
+-  BASE_NAME                      = PlatformBootManagerLib
+-  FILE_GUID                      = FF23E264-1815-415A-92F5-C6123140ED3B
+-  MODULE_TYPE                    = DXE_DRIVER
+-  VERSION_STRING                 = 1.0
+-  LIBRARY_CLASS                  = DeviceBootManagerLib|DXE_DRIVER
+-
+-[Sources]
+-  PlatformBootManager.c
+-
+-[Packages]
+-  MdePkg/MdePkg.dec
+-  MdeModulePkg/MdeModulePkg.dec
+-  MsCorePkg/MsCorePkg.dec
+-  QcomPkg/QcomPkg.dec
+-
+-[LibraryClasses]
+-  DebugLib
+-  UefiBootServicesTableLib
+-  RfsProtectionLib
+-
+-[Guids]
+-  gUsbControllerInitGuid
+-  gSdCardInitGuid
++[Defines]
++  INF_VERSION                    = 0x00010005
++  BASE_NAME                      = PlatformBootManagerLib
++  FILE_GUID                      = FF23E264-1815-415A-92F5-C6123140ED3B
++  MODULE_TYPE                    = DXE_DRIVER
++  VERSION_STRING                 = 1.0
++  LIBRARY_CLASS                  = DeviceBootManagerLib|DXE_DRIVER
++
++[Sources]
++  PlatformBootManager.c
++  BootResetCore.h
++
++[Packages]
++  MdePkg/MdePkg.dec
++  MdeModulePkg/MdeModulePkg.dec
++  MsCorePkg/MsCorePkg.dec
++  QcomPkg/QcomPkg.dec
++
++[LibraryClasses]
++  DebugLib
++  UefiBootServicesTableLib
++  UefiRuntimeServicesTableLib
++  RfsProtectionLib
++
++[Guids]
++  gUsbControllerInitGuid
++  gSdCardInitGuid
+diff --git a/Silicon/Silicium/SiliciumPkg/Library/MsBootOptionsLib/MsBootOptionsLib.c b/Silicon/Silicium/SiliciumPkg/Library/MsBootOptionsLib/MsBootOptionsLib.c
+index 5cc415e5..9c4db3c1 100644
+--- a/Silicon/Silicium/SiliciumPkg/Library/MsBootOptionsLib/MsBootOptionsLib.c
++++ b/Silicon/Silicium/SiliciumPkg/Library/MsBootOptionsLib/MsBootOptionsLib.c
+@@ -235,6 +235,13 @@ RegisterFvBootOption (
+   return NewOption.OptionNumber;
+ }
+ 
++// ruan Windows tree (W1b): ShellPkg Shell.inf FILE_GUID; Silicium registers no Shell by itself.
++// The Shell reads LoadOptions as its command line (argv[0] = image name), so RUAN_SHELL_ARGS runs one command at start.
++// RuanTest app (ruanPkg/Applications/RuanTest): runs the test commands, serves the log over USB, restarts into fastboot
++STATIC EFI_GUID mRuanTestFile  = { 0x5B2C3D9E, 0x7A41, 0x4E0F, { 0x9C, 0x6B, 0x2E, 0x8D, 0x1F, 0x0A, 0x4C, 0x71 } };
++STATIC EFI_GUID mUefiShellFile = { 0x7C04A583, 0x9E3E, 0x4F1C, { 0xAD, 0x65, 0xE0, 0x52, 0x68, 0xD0, 0xB4, 0xD1 } };
++#define RUAN_SHELL_ARGS  L"Shell.efi"
++
+ VOID
+ EFIAPI
+ MsBootOptionsLibRegisterDefaultBootOptions ()
+@@ -246,6 +253,8 @@ MsBootOptionsLibRegisterDefaultBootOptions ()
+   RegisterFvBootOption (&gMsBootPolicyFileGuid,            L"Internal Storage", (UINTN)-1, LOAD_OPTION_ACTIVE, (UINT8 *)"SSD", sizeof ("SSD"));
+   RegisterFvBootOption (&gMsBootPolicyFileGuid,            L"USB Storage",      (UINTN)-1, LOAD_OPTION_ACTIVE, (UINT8 *)"USB", sizeof ("USB"));
+   RegisterFvBootOption (FixedPcdGetPtr (PcdUfpLoaderFile), L"FFU Mode",         (UINTN)-1, LOAD_OPTION_HIDDEN, NULL, 0);
++  RegisterFvBootOption (&mRuanTestFile,                     L"Ruan Test",        (UINTN)-1, LOAD_OPTION_ACTIVE, NULL, 0);
++  RegisterFvBootOption (&mUefiShellFile,                    L"UEFI Shell",       (UINTN)-1, LOAD_OPTION_ACTIVE, (UINT8 *)RUAN_SHELL_ARGS, sizeof (RUAN_SHELL_ARGS));
+ 
+   // Get Platform Boot Options
+   GetPlatformBootOptions (&BootOption, &BootOptionCount);

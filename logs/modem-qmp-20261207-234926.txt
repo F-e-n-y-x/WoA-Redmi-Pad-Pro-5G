@@ -1,0 +1,12 @@
+23:49:26 android -> bootloader
+23:49:41 fastboot after 12 s
+Finished. Total time: 0.360s
+23:51:14 windows up after 60 s
+Driver package added successfully.
+Published Name:         oem81.inf
+System reboot is needed to complete install operations!
+System reboot is needed to complete install operations!
+flushed
+23:51:53 proper restart
+23:53:48 fastboot after 105 s
+Finished. Total time: 0.360s

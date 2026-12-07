@@ -1,0 +1,71 @@
+;
+; ruantouchbb.inf - Redmi Pad Pro 5G (ruan) NT36532 touch screen, bit-banged SPI on TLMM GPIO 10-13.
+; Stack: ACPI\RUAN0001 PDO -> ruantouchbb (lower filter, does the work) -> mshidkmdf (HID shim) -> hidclass
+; Install (test-signing on, ruantest.cer in Root + TrustedPublisher): pnputil /add-driver ruantouchbb.inf /install
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider    = %Mfg%
+CatalogFile = ruantouchbb.cat
+DriverVer   = 12/03/2026,1.0.0.13
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+Fw_Files       = 12
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruantouchbb.sys  = 1
+nt36532_boe.bin  = 1
+
+[Manufacturer]
+%Mfg% = Std, NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Desc% = Nt_Inst, ACPI\RUAN0001
+
+[Nt_Inst.NT]
+Include   = MsHidKmdf.inf
+Needs     = MsHidKmdf.NT
+CopyFiles = Nt_Files, Fw_Files
+
+[Nt_Files]
+ruantouchbb.sys
+
+; the driver reads \SystemRoot\System32\drivers\nt36532_boe.bin
+[Fw_Files]
+nt36532_boe.bin
+
+[Nt_Inst.NT.HW]
+AddReg = Nt_HW_AddReg
+
+[Nt_HW_AddReg]
+HKR,,"LowerFilters",0x00010000,"ruantouchbb"
+
+[Nt_Inst.NT.Services]
+Include    = MsHidKmdf.inf
+Needs      = MsHidKmdf.NT.Services
+AddService = ruantouchbb,, Nt_Svc
+
+[Nt_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ruantouchbb.sys
+
+[Nt_Inst.NT.Wdf]
+KmdfService = ruantouchbb, Nt_Wdf
+
+[Nt_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "ruan"
+Disk = "ruantouchbb install disk"
+Desc = "ruan Touch Screen (NT36532, bit-bang SPI)"

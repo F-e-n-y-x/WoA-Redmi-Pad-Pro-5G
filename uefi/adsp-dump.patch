@@ -1,0 +1,83 @@
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-03 10:48:24.161846741 +0530
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-03 10:48:24.740912230 +0530
+@@ -31,12 +31,16 @@
+ #include "UsbOtgPmic.h"
+ #include "RuanCfg.h"
+ #include "DpuScale.h"
++#include "AdspDump.h"
+ 
+ #define BLOCK_SIZE     512
+ #define LOG_CAP        (4 * 1024 * 1024)
+ #define PUSH_CAP       (1536ULL * 1024 * 1024)  // RAM for a pushed boot image (WinPE boot.wim fits)
+ #define USB_WINDOW_S   120                      // first session: log + push
+ #define LOG_WINDOW_S   90                       // after a failed boot: log only
++#ifndef RUAN_ADSP_DUMP
++#define RUAN_ADSP_DUMP 0  // 1 only in the uefi-adspdump build: read-only ADSP/GLINK/SMEM dump, USB log, then fastboot (no menu, no Windows)
++#endif
+ #ifndef RUAN_DPU_DUMP
+ #define RUAN_DPU_DUMP  0  // 1 only in the uefi-dpudump build: read-only DPU register dump, USB log, then fastboot (no menu, no Windows)
+ #endif
+@@ -73,6 +77,15 @@
+   return mOrigOutputString (This, String);
+ }
+ 
++// Bulk lines (hex dumps) go into the RAM log only, not to the panel
++VOID
++RuanLogOnly (IN CONST CHAR8 *Line)
++{
++  for ( ; *Line != 0 && mLogLen < LOG_CAP; Line++) {
++    mLog[mLogLen++] = *Line;
++  }
++}
++
+ // ---- RAM block devices ----
+ typedef struct {
+   EFI_BLOCK_IO_PROTOCOL BlkIo;  // first, so This casts back
+@@ -1479,6 +1492,15 @@
+     RunShell (ImageHandle, Self, mCommands[i]);
+   }
+ 
++#if RUAN_ADSP_DUMP
++  MarkBootloader ();  // first, so a hang or reset during the dump also lands in fastboot
++  AdspDump ();
++  RamDiskInit (&mLogDisk, mDisk, mDiskSize, TRUE);
++  SealLog ();
++  ServeUsb (FALSE, LOG_WINDOW_S);
++  RebootToFastboot ();
++#endif
++
+ #if RUAN_DPU_DUMP
+   DpuDump ();
+   RamDiskInit (&mLogDisk, mDisk, mDiskSize, TRUE);
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-03 10:48:24.162742080 +0530
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-03 10:48:25.160911636 +0530
+@@ -18,6 +18,10 @@
+   TouchGpi.h
+   UsbOtgPmic.c
+   UsbOtgPmic.h
++  AdspDump.c
++  AdspDump.h
++  QcomSmem.c
++  QcomSmem.h
+ 
+ [Packages]
+   MdePkg/MdePkg.dec
+@@ -27,11 +31,13 @@
+ 
+ [LibraryClasses]
+   ArmSmcLib
++  BaseLib
+   BaseMemoryLib
+   DebugLib
+   DevicePathLib
+   DxeServicesTableLib
+   MemoryAllocationLib
++  PeCoffGetEntryPointLib
+   PrintLib
+   UefiApplicationEntryPoint
+   UefiBootServicesTableLib
+@@ -51,3 +57,4 @@
+   gEfiClockProtocolGuid
+   gEfiHiiFontProtocolGuid
+   gEfiSimpleTextInProtocolGuid
++  gQcomScmProtocolGuid

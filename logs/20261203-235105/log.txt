@@ -1,0 +1,56 @@
+
+===== RuanTest: Shell.efi -nomap -noversion -exit acpiview -l =====
+
+Installed Table(s):
+	   1. RSDP
+	   2. XSDT
+	   3. FACP
+	   4. DSDT
+	   5. APIC
+	   6. GTDT
+	   7. PPTT
+	   8. SPCR
+	   9. BGRT
+
+===== RuanTest: exit Success =====
+RuanTest: cfg Success, 1 bad line(s): usb=host menu_timeout=15 pc_window=0 touch_probe=0 fastboot_on_reset=1 display=0x0 scale=0
+RuanTest: gunyah wdt disable=1 bite300s=0 bark300s=0 ping=0
+UFSMAP lu=0 lun=2 blocks=30535680 bs=4096 usable=6-30535677 gptwrite=0 data=22147072-30535674
+UFSMAP lu=1 lun=3 blocks=3072 bs=4096 usable=3-3069 gptwrite=0 data=0-0
+UFSMAP lu=2 lun=4 blocks=3072 bs=4096 usable=3-3069 gptwrite=0 data=0-0
+UFSMAP lu=3 lun=5 blocks=8192 bs=4096 usable=3-8189 gptwrite=0 data=0-0
+UFSMAP lu=4 lun=6 blocks=720896 bs=4096 usable=5-720891 gptwrite=0 data=0-0
+UFSMAP lu=5 lun=7 blocks=8192 bs=4096 usable=3-8189 gptwrite=0 data=0-0
+RuanTest: bootloader mark rc=0 (00 -> 04)
+wpss: wpss4 = iPadOS rbu185u WPSS start, no PILDxe. Step lines print BEFORE they run.
+wpss: smp2p before: rc -207 (entries 0)
+wpss[1] AOSS QMP load_state wpss on ...
+wpss: qmp open state 4 after 1 ms (4 = open)
+wpss: qmp load_state wpss on: state 4 after 1 ms (4 = AOP took it, 5 = not taken)
+wpss[2] cmd-db 0x80860000 copy, RSC DRV2 id 0x00020700 ...
+wpss[2a] cmd-db rc 0: cx.lvl 0x30000 idx 10, mx.lvl 0x30010 idx 11 (level 384)
+wpss[2a] RPMh TCS1 vote cx/mx ...
+wpss[2a] cx/mx vote: rc 0 in 30 us
+wpss[2b] RPMh TCS2 smpb7 (0x40000) mode 7, 880 mV, on ...
+wpss[2b] smpb7: rc 0/0/0
+wpss[2b] RPMh TCS2 smpe8 (0x40200) mode 7, 1872 mV, on ...
+wpss[2b] smpe8: rc 0/0/0
+wpss[2b] RPMh TCS2 smpb8 (0x40100) mode 7, 1256 mV, on ...
+wpss[2b] smpb8: rc 0/0/0
+wpss[2b] RPMh TCS2 smpb9 (0x40800) mode 7, 2200 mV, on ...
+wpss[2b] smpb9: rc 0/0/0
+wpss[2b] RPMh TCS2 ldob22 (0x41D00) mode 7, 1800 mV, on ...
+wpss[2b] ldob22: rc 0/0/0
+wpss[3] WL_EN gpio36 high: cfg/io before 0x1/0x0 ...
+wpss[3] WL_EN after: cfg/io 0x200/0x3
+wpss[5] SMEM partition apps<->13, alloc item 616 (340 B) ...
+wpss[5] SMEM rc 0, item 616 at +0xC9070 size 340
+wpss[5] SMP2P out 616: 4 entries, doorbell 0x180002 rung
+wpss[4a] modem_a: 1 match(es) of 119 partitions
+wpss[4a] open modem_a:\image\qca6750: Success
+wpss[4a] wpss.b00 468 B: split rc 0, 13 headers, joined 7885080 B
+wpss[4a] parse rc 0: 13 phdrs, hash #12, load 0x85300000-0x86C00000, relocatable 1, metadata 4844 B
+wpss[4b] SMC 0x42000201 init_image(pas 6, meta 0xF8AB3000, 4844 B) ...
+wpss[4b] init_image: x0 1 x1 0x82 FAIL
+wpss: RESULT FAIL at step 4 PAS
+wpss: wpss4 done

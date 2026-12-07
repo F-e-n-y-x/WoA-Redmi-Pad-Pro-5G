@@ -1,0 +1,54 @@
+;
+; ruanbus.inf - ruanbus: root bus with one child PDO RUAN\VEN_5143&DEV_0710 for ruanwddm (no hardware access). windows/drivers/ruanwddm/bus.
+; devcon install ruanbus.inf Root\RuanBus
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = ruanbus.cat
+DriverVer   = 12/05/2026,1.0.0.1
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruanbus.sys = 1
+
+[Manufacturer]
+%Mfg% = Std, NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Desc% = Bus_Inst, Root\RuanBus
+
+[Bus_Inst.NT]
+CopyFiles = Bus_Files
+
+[Bus_Files]
+ruanbus.sys
+
+[Bus_Inst.NT.Services]
+AddService = ruanbus, 0x00000002, Bus_Svc
+
+[Bus_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ruanbus.sys
+
+[Bus_Inst.NT.Wdf]
+KmdfService = ruanbus, Bus_Wdf
+
+[Bus_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "ruan"
+Disk = "ruanbus install disk"
+Desc = "ruan bus for the Adreno 710 WDDM test"

@@ -1,0 +1,4 @@
+23:47:02 android -> bootloader
+23:47:16 fastboot after 12 s
+Finished. Total time: 0.363s
+23:49:16 FELL BACK TO ANDROID

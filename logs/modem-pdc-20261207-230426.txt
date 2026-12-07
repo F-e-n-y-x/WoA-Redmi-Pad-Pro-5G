@@ -1,0 +1,31 @@
+PDC (svc 0x24): node 0 port 27
+== config type 0 (platform)
+[PDC List Configs] msg 0x0024 -> node 0 port 27: send rc=21
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 11 00 00 00 
+    TLV 0x11 len 1: 00 
+[PDC Get Selected Config] msg 0x0022 -> node 0 port 27: send rc=21
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 10 00 
+    TLV 0x10 len 4: 22 00 00 00 
+== config type 1 (software)
+[PDC List Configs] msg 0x0024 -> node 0 port 27: send rc=21
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 11 00 00 00 
+    TLV 0x11 len 626: 19 01 00 00 00 14 76 c0 54 c6 e0 d3 1b 67 75 c8 ae 17 ff 5e 14 c9 fc 14 8a 6e 01 00 00 00 14 3e
+      7c 86 f0 29 dd 8b 18 52 d6 f7 31 0d 79 13 97 37 8e 69 42 01 00 00 00 14 59 3d 9d 7f 8e 4c 81 85
+      4b 55 d1 f6 13 3e d9 bc e5 c0 0c 14 01 00 00 00 14 af b2 8e 13 54 1d 10 60 f5 3e d5 e5 a3 4a a4
+      
+    TLV 0x12 len 1: 01 
+[PDC Get Selected Config] msg 0x0022 -> node 0 port 27: send rc=21
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 22 00 00 00 
+    TLV 0x11 len 21: 14 76 c0 54 c6 e0 d3 1b 67 75 c8 ae 17 ff 5e 14 c9 fc 14 8a 6e 
+RESULT: PASS (11/11 queries succeeded)

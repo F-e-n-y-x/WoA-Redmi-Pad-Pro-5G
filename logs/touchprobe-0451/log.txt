@@ -1,0 +1,39 @@
+
+===== RuanTest: Shell.efi -nomap -noversion -exit acpiview -l =====
+
+Installed Table(s):
+	   1. RSDP
+	   2. XSDT
+	   3. FACP
+	   4. DSDT
+	   5. APIC
+	   6. GTDT
+	   7. PPTT
+	   8. SPCR
+	   9. BGRT
+
+===== RuanTest: exit Success =====
+touch: probe start (SE3 0xA8C000, NT36532 CS0)
+touch: clock protocol version 0x10009
+touch: clk gcc_qupv3_wrap_1_m_ahb_clk id=65703 enable=Success
+touch: clk gcc_qupv3_wrap_1_s_ahb_clk id=65725 enable=Success
+touch: clk gcc_qupv3_wrap1_core_2x_clk id=65760 enable=Success
+touch: clk gcc_qupv3_wrap1_core_clk id=65761 enable=Success
+touch: clk gcc_qupv3_wrap1_s3_clk id=65765 enable=Success
+touch: s3 set 19.2 MHz: Success result=19200000
+touch: s3 rate Success 19200000 Hz
+touch: gpio10 ctl 00000001 -> 00000084
+touch: gpio11 ctl 00000001 -> 00000084
+touch: gpio12 ctl 00000001 -> 00000084
+touch: gpio13 ctl 000002C3 -> 00000084
+touch: gpio54 ctl 00000000 -> 00000003 in=0
+touch: SE fw_rev=00000102 proto=1 (1=SPI) if_disable=00000001 hw_param0=20102864 status=00000000 m_clk=00000011 clk_sel=00000000 dma_mode=00000001
+touch: SE3 FIFO interface disabled (GSI-only), FIFO polling impossible, stop
+RuanTest: gunyah wdt disable=1 bite300s=0 bark300s=0 ping=0
+UFSMAP lu=0 lun=2 blocks=30535680 bs=4096 usable=6-30535677 gptwrite=0 data=22147072-30535674
+UFSMAP lu=1 lun=3 blocks=3072 bs=4096 usable=3-3069 gptwrite=0 data=0-0
+UFSMAP lu=2 lun=4 blocks=3072 bs=4096 usable=3-3069 gptwrite=0 data=0-0
+UFSMAP lu=3 lun=5 blocks=8192 bs=4096 usable=3-8189 gptwrite=0 data=0-0
+UFSMAP lu=4 lun=6 blocks=720896 bs=4096 usable=5-720891 gptwrite=0 data=0-0
+UFSMAP lu=5 lun=7 blocks=8192 bs=4096 usable=3-8189 gptwrite=0 data=0-0
+RuanTest: commands done, log 1687 bytes

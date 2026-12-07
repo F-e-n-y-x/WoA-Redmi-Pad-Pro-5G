@@ -1,0 +1,47 @@
+--- Silicon/Qualcomm/QcomPkg/Library/SmBiosTableLib/Utils.c.orig	2026-12-05 05:40:09.032749816 +0530
++++ Silicon/Qualcomm/QcomPkg/Library/SmBiosTableLib/Utils.c	2026-12-05 16:53:10.799146416 +0530
+@@ -165,19 +165,21 @@
+     return Status;
+   }
+ 
+-  // Go thru each DDR Freq
++  // ruan fix (2026-12-05): take the highest ENABLED entry (the old code only looked at the last entry and left *MaxSpeed
++  // uninitialised when it was disabled -> Windows showed "3"), and report data rates in MT/s as SMBIOS wants (DDR = 2 x clock MHz).
++  *MaxSpeed = 0;
+   for (UINT8 i = 0; i < DdrFreqTable.num_ddr_freqs; i++) {
+-    // Verify DDR Freq
+     if (!DdrFreqTable.ddr_freq[i].freq_khz || !DdrFreqTable.ddr_freq[i].enable) {
+       continue;
+     }
+-
+-    // Save Max DDR Freq
+-    if (i == DdrFreqTable.num_ddr_freqs - 1) {
++    if (DdrFreqTable.ddr_freq[i].freq_khz / 1000 > *MaxSpeed) {
+       *MaxSpeed = DdrFreqTable.ddr_freq[i].freq_khz / 1000;
+     }
+   }
+ 
++  *MaxSpeed     *= 2;
++  *CurrentSpeed *= 2;
++
+   return EFI_SUCCESS;
+ }
+ 
+@@ -188,6 +190,7 @@
+   STATIC CONST SMBIOS_MANUFACTURER_NAME SmBiosManufacturerNames[] =  {
+     {1,   "Samsung"},
+     {6,   "Hynix"},
++    {0x13, "CXMT"},   // ruan: JEDEC LPDDR MR5 vendor 0x13 = ChangXin (read from this tablet's SMBIOS 2026-12-05)
+     {255, "Micron"}
+   };
+ 
+--- Silicon/Qualcomm/QcomPkg/Library/SmBiosTableLib/SmBiosTable.c.orig	2026-12-05 16:53:10.791371226 +0530
++++ Silicon/Qualcomm/QcomPkg/Library/SmBiosTableLib/SmBiosTable.c	2026-12-05 16:56:12.230267110 +0530
+@@ -73,6 +73,7 @@
+   } else {
+     // Update Memory Type
+     Type17->Table.MemoryType = MemoryType;
++    Type17->Table.FormFactor = MemoryFormFactorRowOfChips;   // ruan: soldered LPDDR4X (was Unknown in Task Manager)
+ 
+     // Update Manufacturer ID
+     Type17->Table.ModuleManufacturerID                    = ManufacturerId;

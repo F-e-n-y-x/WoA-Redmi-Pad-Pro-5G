@@ -1,0 +1,67 @@
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = RuanTest
+  FILE_GUID                      = 5B2C3D9E-7A41-4E0F-9C6B-2E8D1F0A4C71
+  MODULE_TYPE                    = UEFI_APPLICATION
+  VERSION_STRING                 = 1.0
+  ENTRY_POINT                    = RuanTestEntry
+
+[Sources]
+  RuanTest.c
+  BootResetCore.h
+  RuanCfg.h
+  TouchFw.c
+  TouchFw.h
+  TouchGpi.c
+  TouchGpi.h
+  UsbOtgPmic.c
+  UsbOtgPmic.h
+  WifiWpss.c
+  WifiWpss.h
+  QcomSmem.c
+  QcomSmem.h
+  QcomQmp.c
+  QcomQmp.h
+  QcomMdt.c
+  QcomMdt.h
+  QcomRpmh.c
+  QcomRpmh.h
+  QcomSmp2p.c
+  QcomSmp2p.h
+  QcomScm.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+  QcomPkg/QcomPkg.dec
+
+[LibraryClasses]
+  ArmSmcLib
+  IoLib
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DevicePathLib
+  MemoryAllocationLib
+  PrintLib
+  UefiApplicationEntryPoint
+  UefiBootServicesTableLib
+  UefiLib
+  UefiRuntimeServicesTableLib
+
+[Guids]
+  gUsbControllerInitGuid
+
+[Protocols]
+  gEfiAcpiTableProtocolGuid
+  gEfiBlockIoProtocolGuid
+  gEfiGraphicsOutputProtocolGuid
+  gEfiLoadedImageProtocolGuid
+  gEfiUsbMsdProtocolGuid
+  gEfiSimpleFileSystemProtocolGuid
+  gEfiDevicePathProtocolGuid
+  gEfiClockProtocolGuid
+  gEfiHiiFontProtocolGuid
+  gQcomScmProtocolGuid
+  gEfiSimpleTextInProtocolGuid

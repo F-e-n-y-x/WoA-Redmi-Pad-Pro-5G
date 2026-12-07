@@ -1,0 +1,33 @@
+--- a/qcwlan7280.inf
++++ b/qcwlan7280.inf
+@@ -14,7 +14,7 @@
+ ClassGUID   = {4d36e972-e325-11ce-bfc1-08002be10318}
+ Provider    = %QUALCOMM%
+ CatalogFile = qcwlan7280.cat
+-DriverVer = 06/12/2024,1.0.4056.4400
++DriverVer = 06/12/2024,1.0.4056.4402
+ PnpLockdown = 1
+ 
+ [Manufacturer]
+@@ -127,6 +127,9 @@
+ 
+ [roam.reg]
+ HKR, , ftEnable, 0x00010001, 1
++; ruan W3 (wifi-port.md section 10): no qcsmmu/MMU0 here. 0 = skip SmmuInterfaceRegister (else a 60 s wait on qcsmmu's
++; interface 36079AE4-...); the UEFI puts WLAN streams 0x1C00/0x1C01 in pass-through (ruan.cfg wifi_smmu=1), so DMA uses physical addresses.
++HKR, , enableSMMU, 0x00010001, 0
+ 
+ [wmmac.reg]
+ HKR, , wmmacEnable, 0x00010001, 1
+@@ -261,6 +264,11 @@
+ 
+ [fwVersion.reg]
+ HKR, , fwVersion,     0,  "%WlanFWVer%"
++; ruan (wifi-port.md section 19): ruan's WPSS firmware is WLAN.MSL.2.0 (not lisa's "00061"): skip the version check, which otherwise
++; sends qcsubsys a WPSS restart (IOCTL 0x81292004) that cannot work without qcpil/TrEE. Debug log to ETW {bb6f5b93-635c-47be-816f-e895e77064a8}.
++HKR, , enableFwVerValidation, 0x00010001, 0
++HKR, , MPGlobalDebugLevel, 0x00010001, 8
++HKR, , MPGlobalDebugComponents, 0x00010001, 0xFFFFFFFF
+ 
+ [QcWlanFWFile.CopyFiles]
+ wpss.mbn,,,2

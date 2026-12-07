@@ -1,0 +1,23 @@
+
+===== RuanTest: Shell.efi -nomap -noversion -exit acpiview -l =====
+
+Installed Table(s):
+	   1. RSDP
+	   2. XSDT
+	   3. FACP
+	   4. DSDT
+	   5. APIC
+	   6. GTDT
+	   7. PPTT
+	   8. SPCR
+	   9. BGRT
+
+===== RuanTest: exit Success =====
+RuanTest: gunyah wdt disable=1 bite300s=0 bark300s=0 ping=0
+UFSMAP lu=0 lun=2 blocks=30535680 bs=4096 usable=6-30535674 gptwrite=0 data=22147072-30535674
+UFSMAP lu=1 lun=3 blocks=3072 bs=4096 usable=3-3069 gptwrite=0 data=0-0
+UFSMAP lu=2 lun=4 blocks=3072 bs=4096 usable=3-3069 gptwrite=0 data=0-0
+UFSMAP lu=3 lun=5 blocks=8192 bs=4096 usable=3-8189 gptwrite=0 data=0-0
+UFSMAP lu=4 lun=6 blocks=720896 bs=4096 usable=5-720891 gptwrite=0 data=0-0
+UFSMAP lu=5 lun=7 blocks=8192 bs=4096 usable=3-8189 gptwrite=0 data=0-0
+RuanTest: commands done, log 774 bytes

@@ -1,0 +1,696 @@
+Ruan Control (2026-12-03): boot menu (Vol+/Vol-/Power) + \ruan\ruan.cfg on the Windows ESP (read-only) + USB host diagnostics.
+Apply on top of usb-host.patch + touch-probe.patch in /DATA/tank/ruan-win/uefi-ruan with patch -p1. Docs: windows/RUAN-CONTROL.md. Host test of the parser: windows/uefi/RuanTest/cfgtest.c.
+Image: build with ruan/AcpiTablesUSB.inf in ruan.dsc + ruan.fdf -> out/uefi-ctl.img, then restore AcpiTablesPE.inf.
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-03 05:09:07.072087381 +0530
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-03 05:11:51.213008582 +0530
+@@ -5,6 +5,7 @@
+ // 3. If a push arrived: the image becomes a RAM block device, its FAT partition is mounted and \EFI\BOOT\BOOTAA64.EFI starts
+ //    (the PMIC "bootloader" mark is set first, so any later reset lands in fastboot). If that returns, the log is served again.
+ // 4. PMIC "bootloader" mark + reset -> fastboot.
++// Ruan Control (windows/RUAN-CONTROL.md): \ruan\ruan.cfg on the Windows ESP (read-only) + a Volume/Power boot menu pick the path.
+ // Log disk layout (512-byte blocks): LBA0 = ASCII header "RUANLOG1 ...", then the log (LOG_CAP bytes), then BGRX pixels.
+ #include <Uefi.h>
+ #include <Library/ArmSmcLib.h>
+@@ -20,10 +21,12 @@
+ #include <Protocol/EFIClock.h>
+ #include <Protocol/EFIUsbMsd.h>
+ #include <Protocol/GraphicsOutput.h>
++#include <Protocol/HiiFont.h>
+ #include <Protocol/LoadedImage.h>
+ #include <Protocol/SimpleFileSystem.h>
+ 
+ #include "BootResetCore.h"
++#include "RuanCfg.h"
+ 
+ #define BLOCK_SIZE     512
+ #define LOG_CAP        (4 * 1024 * 1024)
+@@ -48,6 +51,8 @@
+ STATIC UINT64           mPushSize;  // bytes the PC announced
+ STATIC BOOLEAN          mFastbootOnly;  // PC wrote "RUANFB01" into the push disk's last block: boot nothing
+ STATIC volatile BOOLEAN mActivity;  // set by every USB read/write; keeps the USB window open while the PC works
++STATIC RUAN_CFG         mCfg = RUAN_CFG_DEFAULTS;
++STATIC BOOLEAN          mUsbHost;   // menu choice: switch dwc3 to host before Windows
+ 
+ STATIC
+ EFI_STATUS
+@@ -400,22 +405,37 @@
+   return TRUE;
+ }
+ 
++// QcomPkg only signals this from BDS OnDemandConInConnect, which an auto-boot never reaches: start the controller here.
++// Needed before the USB MSD session and before the host switch (with pc_window=0 there is no session first).
+ STATIC
+ VOID
+-ServeUsb (IN BOOLEAN WithPush, IN UINTN Seconds)
++UsbInitOnce (VOID)
+ {
+-  EFI_USB_MSD_PROTOCOL *Msd;
+-  EFI_EVENT             Window;
+-  EFI_STATUS            Status;
+-  EFI_EVENT             Init;
++  STATIC BOOLEAN Done;
++  EFI_EVENT      Init;
++
++  if (Done) {
++    return;
++  }
+ 
+-  // QcomPkg only signals this from BDS OnDemandConInConnect, which an auto-boot never reaches: start the controller here
++  Done = TRUE;
+   if (!EFI_ERROR (gBS->CreateEventEx (EVT_NOTIFY_SIGNAL, TPL_CALLBACK, DummyNotify, NULL, &gUsbControllerInitGuid, &Init))) {
+     gBS->SignalEvent (Init);
+     gBS->CloseEvent (Init);
+   }
+ 
+   gBS->Stall (1000000);
++}
++
++STATIC
++VOID
++ServeUsb (IN BOOLEAN WithPush, IN UINTN Seconds)
++{
++  EFI_USB_MSD_PROTOCOL *Msd;
++  EFI_EVENT             Window;
++  EFI_STATUS            Status;
++
++  UsbInitOnce ();
+   Status = gBS->LocateProtocol (&gEfiUsbMsdProtocolGuid, NULL, (VOID **)&Msd);
+   if (EFI_ERROR (Status)) {
+     Print (L"RuanTest: no USB MSD protocol: %r\n", Status);
+@@ -547,29 +567,34 @@
+ #define USB_HOST_MODE_XHCI  1
+ #define USB_DEVICE_MODE_SS  4
+ #define DWC3_GCTL           0x0A60C110  // dwc3@a600000 + 0xc110 (UsbConfigDxe uses the same 0xc110)
++#define DWC3_GSTS           0x0A60C118  // offsets: Linux drivers/usb/dwc3/core.h
++#define DWC3_GUSB2PHYCFG    0x0A60C200
++#define DWC3_DCTL           0x0A60C704
++#define XHCI_BASE           0x0A600000  // CAPLENGTH in the low byte; PORTSC1 = base + CAPLENGTH + 0x400
+ 
+ // Host = TRUE: core 0 from device to xHCI host + GCTL PrtCapDir = host, for Windows' PNP0D10. FALSE: back to device mode.
+-// Any failure only prints: Windows still boots, just without USB host.
++// Any failure only prints: Windows still boots, just without USB host. Returns TRUE if a switch was attempted (undo it later).
+ STATIC
+-VOID
++BOOLEAN
+ UsbHostSwitch (IN BOOLEAN Host)
+ {
+   STATIC EFI_GUID  UsbConfigGuid = { 0xe722b03f, 0xb250, 0x42ce, { 0x8e, 0xbd, 0x5b, 0xd5, 0x18, 0x12, 0xd0, 0x37 } };
+   RUAN_USB_CONFIG  *Cfg;
+   EFI_STATUS       Stop, Start;
+-  UINT32           Before, After;
++  UINT32           Before, After, CapLen, Portsc, Phy;
+ 
++  UsbInitOnce ();
+   if (EFI_ERROR (gBS->LocateProtocol (&UsbConfigGuid, NULL, (VOID **)&Cfg)) || Cfg->Revision != 0x00010005 ||
+       Cfg->StartController == NULL || Cfg->StopController == NULL) {
+     Print (L"RuanTest: usb host: no UsbConfig protocol rev 0x10005, skipped\n");
+-    return;
++    return FALSE;
+   }
+ 
+   Stop  = Cfg->StopController (Cfg, 0, Host ? USB_DEVICE_MODE_SS : USB_HOST_MODE_XHCI);
+   Start = Cfg->StartController (Cfg, 0, Host ? USB_HOST_MODE_XHCI : USB_DEVICE_MODE_SS);
+   Print (L"RuanTest: usb %s: stop=%r start=%r\n", Host ? L"host" : L"device", Stop, Start);
+   if (!Host || EFI_ERROR (Start)) {
+-    return;  // touch the dwc3 registers only when StartController said the core is up (clocked)
++    return TRUE;  // touch the dwc3 registers only when StartController said the core is up (clocked)
+   }
+ 
+   Before = *(volatile UINT32 *)DWC3_GCTL;
+@@ -580,6 +605,18 @@
+ 
+   After = *(volatile UINT32 *)DWC3_GCTL;
+   Print (L"RuanTest: usb host: GCTL %08x -> %08x (PrtCapDir %u)\n", Before, After, (After >> 12) & 3);
++
++  // Diagnostics (windows/research/usb-diagnosis.md): does the port see the hub before Windows? All reads, no writes.
++  gBS->Stall (2000000);
++  CapLen = *(volatile UINT32 *)XHCI_BASE & 0xFF;
++  Portsc = *(volatile UINT32 *)(UINTN)(XHCI_BASE + ((CapLen >= 0x20 && CapLen <= 0x80) ? CapLen : 0x20) + 0x400);
++  Phy    = *(volatile UINT32 *)DWC3_GUSB2PHYCFG;
++  Print (L"RuanTest: usb diag: CAPLENGTH 0x%02x PORTSC1 %08x (CCS %u PED %u PLS %u PP %u speed %u)\n", CapLen, Portsc, Portsc & 1,
++         (Portsc >> 1) & 1, (Portsc >> 5) & 0xF, (Portsc >> 9) & 1, (Portsc >> 10) & 0xF);
++  Print (L"RuanTest: usb diag: GUSB2PHYCFG %08x (SUSPHY %u) DCTL %08x GSTS %08x\n", Phy, (Phy >> 6) & 1,
++         *(volatile UINT32 *)DWC3_DCTL, *(volatile UINT32 *)DWC3_GSTS);
++  gBS->Stall (5000000);  // camera: bootmgfw clears the panel, and host mode has no USB log
++  return TRUE;
+ }
+ 
+ #ifndef RUAN_TOUCH_PROBE
+@@ -870,6 +907,28 @@
+   gRT->ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);
+ }
+ 
++// Right before StartImage of a Windows loader. Once winload exits boot services nothing here runs any more, so the PMIC mark
++// (fastboot_on_reset=1) is what sends a later bugcheck/watchdog reset to fastboot. Returns TRUE if USB was switched to host.
++STATIC
++BOOLEAN
++PrepareWindows (VOID)
++{
++  BOOLEAN HostOn = FALSE;
++
++  if (mCfg.FastbootOnReset) {
++    MarkBootloader ();
++  } else {
++    Print (L"RuanTest: no bootloader mark (fastboot_on_reset=0): a reset boots normally\n");
++  }
++
++  if (mUsbHost) {
++    HostOn = UsbHostSwitch (TRUE);
++  }
++
++  GunyahWdtOff ();
++  return HostOn;
++}
++
+ // Mount the pushed GPT/FAT image and start its \EFI\BOOT\BOOTAA64.EFI
+ STATIC
+ VOID
+@@ -884,6 +943,7 @@
+   UINTN                       FsCount;
+   EFI_DEVICE_PATH_PROTOCOL   *FilePath;
+   EFI_STATUS                  Status;
++  BOOLEAN                     HostOn;
+ 
+   Path = AllocateZeroPool (sizeof (*Path));
+   Path->Ven.Header.Type    = HARDWARE_DEVICE_PATH;
+@@ -924,39 +984,53 @@
+     return;
+   }
+ 
+-  // Once winload exits boot services nothing here runs any more: a later bugcheck/watchdog reset must land in fastboot
+-  MarkBootloader ();
+-  UsbHostSwitch (TRUE);
+-  GunyahWdtOff ();
++  HostOn = PrepareWindows ();
+   Print (L"RuanTest: starting BOOTAA64.EFI from the %Lu-byte RAM image\n", mPushSize);
+   Status = gBS->StartImage (Disk, NULL, NULL);
+   Print (L"RuanTest: BOOTAA64.EFI returned %r\n", Status);
+-  UsbHostSwitch (FALSE);  // device mode again for the log window
++  if (HostOn) {
++    UsbHostSwitch (FALSE);  // device mode again for the log window
++  }
+ }
+ 
+-// Windows installed on UFS: start bootmgfw.efi from the ESP with our partition GUID (LU0 entry 22 "esp", 2026-12-03)
++// The Windows ESP on UFS (LU0 entry 22 "esp", 2026-12-03), found by our partition GUID; NULL if not mounted
+ STATIC
+-VOID
+-BootEsp (IN EFI_HANDLE ImageHandle)
++EFI_HANDLE
++FindEsp (VOID)
+ {
+   STATIC EFI_GUID             EspGuid = { 0xBA4E4483, 0x4AB9, 0x4A8B, { 0xAB, 0x1B, 0xAA, 0xEE, 0xA6, 0x88, 0xEE, 0x9C } };
+-  EFI_HANDLE                 *Fs, Boot = NULL, Img = NULL;
++  EFI_HANDLE                 *Fs, Esp = NULL;
+   UINTN                       Count;
+-  EFI_STATUS                  Status;
+ 
+   gBS->ConnectController (NULL, NULL, NULL, TRUE);  // harmless if already connected; makes UFS partitions + FAT appear
+-  Status = gBS->LocateHandleBuffer (ByProtocol, &gEfiSimpleFileSystemProtocolGuid, NULL, &Count, &Fs);
+-  for (UINTN i = 0; !EFI_ERROR (Status) && Boot == NULL && i < Count; i++) {
++  if (EFI_ERROR (gBS->LocateHandleBuffer (ByProtocol, &gEfiSimpleFileSystemProtocolGuid, NULL, &Count, &Fs))) {
++    return NULL;
++  }
++
++  for (UINTN i = 0; Esp == NULL && i < Count; i++) {
+     for (EFI_DEVICE_PATH_PROTOCOL *N = DevicePathFromHandle (Fs[i]); N != NULL && !IsDevicePathEnd (N); N = NextDevicePathNode (N)) {
+       if (DevicePathType (N) == MEDIA_DEVICE_PATH && DevicePathSubType (N) == MEDIA_HARDDRIVE_DP &&
+           ((HARDDRIVE_DEVICE_PATH *)N)->SignatureType == SIGNATURE_TYPE_GUID &&
+           CompareGuid ((EFI_GUID *)((HARDDRIVE_DEVICE_PATH *)N)->Signature, &EspGuid)) {
+-        Boot = Fs[i];
++        Esp = Fs[i];
+         break;
+       }
+     }
+   }
+ 
++  FreePool (Fs);
++  return Esp;
++}
++
++// Windows installed on UFS: start bootmgfw.efi from the ESP
++STATIC
++VOID
++BootEsp (IN EFI_HANDLE ImageHandle)
++{
++  EFI_HANDLE                  Boot = FindEsp (), Img = NULL;
++  EFI_STATUS                  Status;
++  BOOLEAN                     HostOn;
++
+   if (Boot == NULL) {
+     Print (L"RuanTest: no ESP with our GUID on UFS\n");
+     return;
+@@ -968,13 +1042,246 @@
+     return;
+   }
+ 
+-  MarkBootloader ();
+-  UsbHostSwitch (TRUE);
+-  GunyahWdtOff ();
++  HostOn = PrepareWindows ();
+   Print (L"RuanTest: starting Windows from UFS\n");
+   Status = gBS->StartImage (Img, NULL, NULL);
+   Print (L"RuanTest: bootmgfw.efi returned %r\n", Status);
+-  UsbHostSwitch (FALSE);  // device mode again for the log window
++  if (HostOn) {
++    UsbHostSwitch (FALSE);  // device mode again for the log window
++  }
++}
++
++// \ruan\ruan.cfg from the ESP, opened read-only (FAT writes nothing back for a file that was only read). Missing = defaults.
++STATIC
++VOID
++LoadCfg (VOID)
++{
++  STATIC CHAR8                     Buf[4096];  // shortcut: longer files are cut at 4 KiB, plenty for 5 keys
++  EFI_HANDLE                       Esp = FindEsp ();
++  EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *Sfs;
++  EFI_FILE_PROTOCOL               *Root, *File;
++  UINTN                            Len    = sizeof (Buf);
++  EFI_STATUS                       Status = EFI_NOT_FOUND;
++  INTN                             Bad    = 0;
++
++  if (Esp != NULL && !EFI_ERROR (gBS->HandleProtocol (Esp, &gEfiSimpleFileSystemProtocolGuid, (VOID **)&Sfs)) &&
++      !EFI_ERROR (Sfs->OpenVolume (Sfs, &Root))) {
++    Status = Root->Open (Root, &File, L"\\ruan\\ruan.cfg", EFI_FILE_MODE_READ, 0);
++    if (!EFI_ERROR (Status)) {
++      Status = File->Read (File, &Len, Buf);
++      File->Close (File);
++    }
++
++    Root->Close (Root);
++  }
++
++  if (Esp == NULL) {
++    Print (L"RuanTest: cfg: no ESP with our GUID mounted, defaults\n");
++  } else if (!EFI_ERROR (Status)) {
++    Bad = CfgParse (Buf, Len, &mCfg);
++  }
++
++  Print (L"RuanTest: cfg %s%r, %d bad line(s): usb=%s menu_timeout=%u pc_window=%u touch_probe=%u fastboot_on_reset=%u\n",
++         Bad < 0 ? L"UTF-16 file ignored (save as UTF-8/ANSI), " : L"", Status, Bad < 0 ? 0 : Bad, mCfg.UsbHost ? L"host" : L"device",
++         mCfg.MenuTimeout, mCfg.PcWindow, (UINT32)mCfg.TouchProbe, (UINT32)mCfg.FastbootOnReset);
++}
++
++// ---- Ruan Control boot menu ----
++enum { MENU_WIN_HOST, MENU_WIN_DEBUG, MENU_PC_LINK, MENU_FASTBOOT, MENU_COUNT };
++
++STATIC CONST CHAR16 *mMenu[MENU_COUNT] = {
++  L"Windows (USB host: keyboard/Ethernet)",
++  L"Windows (USB debug: PC link)",
++  L"PC link only (logs/push, no boot)",
++  L"Restart to fastboot",
++};
++
++#define MENU_COLS  46  // widest line (footer/entries + marker) in glyphs
++
++// One line of text with the system font, each glyph pixel drawn as an S x S block (GraphicsConsole glyphs are a fixed 8x19)
++STATIC
++VOID
++DrawBig (IN EFI_GRAPHICS_OUTPUT_PROTOCOL *Gop, IN EFI_HII_FONT_PROTOCOL *Font, IN UINTN Y, IN UINTN S, IN CONST CHAR16 *Text,
++         IN BOOLEAN Selected)
++{
++  EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Fg = { 0xFF, 0xFF, 0xFF, 0 }, Bg = { 0, 0, 0, 0 }, *Line;
++  EFI_IMAGE_OUTPUT              *Space = NULL, *G;
++  UINTN                          W = Gop->Mode->Info->HorizontalResolution, H = EFI_GLYPH_HEIGHT * S, X = EFI_GLYPH_WIDTH * S;
++
++  if (Selected) {
++    Bg.Blue = 0xB0;
++    Bg.Green = 0x60;  // blue bar
++  }
++
++  if (Y + H > Gop->Mode->Info->VerticalResolution || (Line = AllocatePool (W * H * sizeof (*Line))) == NULL) {
++    return;
++  }
++
++  for (UINTN i = 0; i < W * H; i++) {
++    Line[i] = Bg;
++  }
++
++  // the space glyph's pixel = the font's background colour; anything else is ink
++  if (!EFI_ERROR (Font->GetGlyph (Font, L' ', NULL, &Space, NULL)) && Space != NULL && Space->Width * Space->Height > 0) {
++    for (CONST CHAR16 *C = Text; *C != 0; C++) {
++      G = NULL;
++      Font->GetGlyph (Font, *C, NULL, &G, NULL);  // unknown glyphs come back as a placeholder image with a warning
++      if (G == NULL) {
++        continue;
++      }
++
++      for (UINTN gy = 0; gy < G->Height && gy < EFI_GLYPH_HEIGHT; gy++) {
++        for (UINTN gx = 0; gx < G->Width; gx++) {
++          if (CompareMem (&G->Image.Bitmap[gy * G->Width + gx], Space->Image.Bitmap, 3) == 0) {
++            continue;
++          }
++
++          for (UINTN dy = 0; dy < S; dy++) {
++            for (UINTN dx = 0; dx < S && X + gx * S + dx < W; dx++) {
++              Line[(gy * S + dy) * W + X + gx * S + dx] = Fg;
++            }
++          }
++        }
++      }
++
++      X += G->Width * S;
++      if (G->Image.Bitmap != NULL) {
++        FreePool (G->Image.Bitmap);
++      }
++
++      FreePool (G);
++    }
++  }
++
++  Gop->Blt (Gop, Line, EfiBltBufferToVideo, 0, 0, 0, Y, W, H, 0);
++  if (Space != NULL) {
++    if (Space->Image.Bitmap != NULL) {
++      FreePool (Space->Image.Bitmap);
++    }
++
++    FreePool (Space);
++  }
++
++  FreePool (Line);
++}
++
++// Next key from any text input: the ConSplitter and the keypad handle itself, in case ConIn was never wired to it
++STATIC
++BOOLEAN
++ReadAnyKey (IN EFI_HANDLE *In, IN UINTN InCount, OUT EFI_INPUT_KEY *Key)
++{
++  EFI_SIMPLE_TEXT_INPUT_PROTOCOL *Ti;
++
++  for (UINTN i = 0; i < InCount; i++) {
++    if (!EFI_ERROR (gBS->HandleProtocol (In[i], &gEfiSimpleTextInProtocolGuid, (VOID **)&Ti)) &&
++        !EFI_ERROR (Ti->ReadKeyStroke (Ti, Key))) {
++      return TRUE;
++    }
++  }
++
++  return gST->ConIn != NULL && !EFI_ERROR (gST->ConIn->ReadKeyStroke (gST->ConIn, Key));
++}
++
++// Volume Up/Down move, Power (or any other key) selects; no key for menu_timeout s = Default. Any key stops the countdown.
++STATIC
++UINTN
++RunMenu (IN UINTN Default)
++{
++  EFI_GRAPHICS_OUTPUT_PROTOCOL *Gop  = NULL;
++  EFI_HII_FONT_PROTOCOL        *Font = NULL;
++  EFI_HANDLE                   *In   = NULL;
++  EFI_INPUT_KEY                 Key;
++  CHAR16                        Text[64];
++  UINTN                         Sel = Default, Ticks = mCfg.MenuTimeout * 100, InCount = 0, Cols, Rows, Best = 0, Size = 0, S = 0, Y0 = 0;
++  BOOLEAN                       Timed = TRUE, Redraw = TRUE;
++
++  if (mCfg.MenuTimeout == 0) {
++    Print (L"RuanTest: menu_timeout=0, no menu: %s\n", mMenu[Default]);
++    return Default;
++  }
++
++  // largest text mode = full-screen text area, so the small log lines stay at the top, clear of the big menu below
++  for (UINTN m = 0; m < (UINTN)gST->ConOut->Mode->MaxMode; m++) {
++    if (!EFI_ERROR (gST->ConOut->QueryMode (gST->ConOut, m, &Cols, &Rows)) && Cols * Rows > Size) {
++      Size = Cols * Rows;
++      Best = m;
++    }
++  }
++
++  gST->ConOut->SetMode (gST->ConOut, Best);
++  gST->ConOut->ClearScreen (gST->ConOut);
++  if ((!EFI_ERROR (gBS->HandleProtocol (gST->ConsoleOutHandle, &gEfiGraphicsOutputProtocolGuid, (VOID **)&Gop)) ||
++       !EFI_ERROR (gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, (VOID **)&Gop))) &&
++      !EFI_ERROR (gBS->LocateProtocol (&gEfiHiiFontProtocolGuid, NULL, (VOID **)&Font))) {
++    S  = MIN (Gop->Mode->Info->HorizontalResolution / ((MENU_COLS + 2) * EFI_GLYPH_WIDTH),
++              Gop->Mode->Info->VerticalResolution / (16 * EFI_GLYPH_HEIGHT));
++    S  = MAX (1, MIN (S, 8));
++    Y0 = MAX (Gop->Mode->Info->VerticalResolution / 4, 16 * EFI_GLYPH_HEIGHT);
++  }
++
++  Print (L"Ruan Control (text mode %u, big text x%u): Vol+/Vol- move, Power selects, default in %u s\n", Best, S, mCfg.MenuTimeout);
++  for (UINTN i = 0; i < MENU_COUNT; i++) {
++    Print (L"  %u. %s%s\n", i + 1, mMenu[i], i == Default ? L"  (default)" : L"");
++  }
++
++  gBS->LocateHandleBuffer (ByProtocol, &gEfiSimpleTextInProtocolGuid, NULL, &InCount, &In);
++  for (UINTN n = 0; n < 64 && ReadAnyKey (In, InCount, &Key); n++) {
++    // drop presses left over from entering fastboot
++  }
++
++  for (;;) {
++    if (S != 0 && (Redraw || (Timed && Ticks % 100 == 0))) {
++      if (Redraw) {
++        DrawBig (Gop, Font, Y0, S, L"Ruan Control", FALSE);
++        for (UINTN i = 0; i < MENU_COUNT; i++) {
++          UnicodeSPrint (Text, sizeof (Text), L"%s %s", i == Sel ? L">" : L" ", mMenu[i]);
++          DrawBig (Gop, Font, Y0 + (i + 2) * EFI_GLYPH_HEIGHT * S * 5 / 4, S, Text, i == Sel);
++        }
++      }
++
++      if (Timed) {
++        UnicodeSPrint (Text, sizeof (Text), L"Vol+/Vol-: move  Power: select  (%u s)", (UINT32)((Ticks + 99) / 100));
++      } else {
++        UnicodeSPrint (Text, sizeof (Text), L"Vol+/Vol-: move  Power: select       ");
++      }
++
++      DrawBig (Gop, Font, Y0 + (MENU_COUNT + 3) * EFI_GLYPH_HEIGHT * S * 5 / 4, S, Text, FALSE);
++      Redraw = FALSE;
++    }
++
++    if (!ReadAnyKey (In, InCount, &Key)) {
++      gBS->Stall (10000);
++      if (Timed && Ticks-- == 0) {
++        Print (L"menu: timeout\n");
++        break;
++      }
++
++      continue;
++    }
++
++    if (Key.ScanCode == SCAN_NULL && Key.UnicodeChar == 0) {
++      continue;
++    }
++
++    // every key is logged: the first run shows what the Qualcomm keypad sends for Power (expected SCAN_SUSPEND 0x102)
++    Print (L"menu: key scan=0x%x char=0x%x\n", Key.ScanCode, Key.UnicodeChar);
++    Timed  = FALSE;
++    Redraw = TRUE;
++    if (Key.ScanCode == SCAN_UP) {
++      Sel = (Sel + MENU_COUNT - 1) % MENU_COUNT;
++    } else if (Key.ScanCode == SCAN_DOWN) {
++      Sel = (Sel + 1) % MENU_COUNT;
++    } else {
++      break;  // Power (SCAN_SUSPEND / CR); the keypad has no other keys, so anything else selects too
++    }
++  }
++
++  if (In != NULL) {
++    FreePool (In);
++  }
++
++  Print (L"menu: %u. %s\n", Sel + 1, mMenu[Sel]);
++  return Sel;
+ }
+ 
+ EFI_STATUS
+@@ -983,6 +1290,7 @@
+ {
+   EFI_LOADED_IMAGE_PROTOCOL *Self;
+   EFI_PHYSICAL_ADDRESS       PushAddr;
++  UINTN                      Choice;
+ 
+   // BDS arms a 5 min watchdog per boot option; a watchdog reset would boot Android instead of fastboot
+   gBS->SetWatchdogTimer (0, 0, 0, NULL);
+@@ -1002,8 +1310,11 @@
+     RunShell (ImageHandle, Self, mCommands[i]);
+   }
+ 
++  LoadCfg ();
+ #if RUAN_TOUCH_PROBE
+-  TouchProbe ();
++  if (mCfg.TouchProbe) {
++    TouchProbe ();
++  }
+ #endif
+ 
+   if (!EFI_ERROR (gBS->AllocatePages (AllocateAnyPages, EfiBootServicesData, EFI_SIZE_TO_PAGES (PUSH_CAP), &PushAddr))) {
+@@ -1017,11 +1328,21 @@
+   GunyahWdtOff ();  // early too, so the SMC results land in the first USB log
+   FindUfs ();
+   RamDiskInit (&mLogDisk, mDisk, mDiskSize, TRUE);
+-  Print (L"RuanTest: commands done, log %u bytes\n", (UINT32)mLogLen);
+-  SealLog ();
+-  ServeUsb (mPush != NULL, USB_WINDOW_S);
++  Choice   = RunMenu (mCfg.UsbHost ? MENU_WIN_HOST : MENU_WIN_DEBUG);
++  mUsbHost = (Choice == MENU_WIN_HOST);
++  if (Choice == MENU_FASTBOOT) {
++    RebootToFastboot ();
++  }
++
++  // PC link before Windows only if pc_window > 0; "PC link only" always gets one
++  if (Choice == MENU_PC_LINK || mCfg.PcWindow > 0) {
++    Print (L"RuanTest: commands done, log %u bytes\n", (UINT32)mLogLen);
++    SealLog ();
++    ServeUsb (mPush != NULL, mCfg.PcWindow > 0 ? mCfg.PcWindow : USB_WINDOW_S);
++  }
+ 
+-  if (mPushSize != 0 || !mFastbootOnly) {
++  // a pushed image boots from any entry; the UFS Windows only from a Windows entry
++  if (mPushSize != 0 || (Choice != MENU_PC_LINK && !mFastbootOnly)) {
+     if (mPushSize != 0) {
+       BootPushed (ImageHandle);
+     } else {
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-03 05:09:07.084087385 +0530
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-03 05:11:51.213063472 +0530
+@@ -9,6 +9,7 @@
+ [Sources]
+   RuanTest.c
+   BootResetCore.h
++  RuanCfg.h
+ 
+ [Packages]
+   MdePkg/MdePkg.dec
+@@ -39,3 +40,5 @@
+   gEfiSimpleFileSystemProtocolGuid
+   gEfiDevicePathProtocolGuid
+   gEfiClockProtocolGuid
++  gEfiHiiFontProtocolGuid
++  gEfiSimpleTextInProtocolGuid
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanCfg.h	1970-01-01 05:30:00.000000000 +0530
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanCfg.h	2026-12-03 05:11:51.213089642 +0530
+@@ -0,0 +1,137 @@
++// Parser for \ruan\ruan.cfg on the Windows ESP: "key=value" lines, '#' comments, spaces, CRLF and a UTF-8 BOM are fine.
++// Pure code (no UEFI calls) so a host test can drive it: windows/uefi/RuanTest/cfgtest.c. Format: windows/RUAN-CONTROL.md.
++#ifndef RUAN_CFG_H
++#define RUAN_CFG_H
++
++typedef struct {
++  BOOLEAN UsbHost;          // usb=host|device: which Windows entry the menu starts on
++  UINT32  MenuTimeout;      // menu_timeout=<s>, 0 = no menu (boot the default at once)
++  UINT32  PcWindow;         // pc_window=<s>: USB PC link before Windows, 0 = none
++  BOOLEAN TouchProbe;       // touch_probe=0|1
++  BOOLEAN FastbootOnReset;  // fastboot_on_reset=1|0: PMIC "bootloader" mark before Windows
++} RUAN_CFG;
++
++#define RUAN_CFG_DEFAULTS  { FALSE, 5, 120, FALSE, TRUE }
++#define CFG_MAX_TIMEOUT    60
++#define CFG_MAX_PC_WINDOW  600   // the BDS backstop resets after 3600 s
++
++STATIC
++BOOLEAN
++CfgIs (IN CONST CHAR8 *S, IN UINTN N, IN CONST CHAR8 *Word)
++{
++  UINTN i = 0;
++
++  for ( ; i < N && Word[i] != 0; i++) {
++    if (S[i] != Word[i]) {
++      return FALSE;
++    }
++  }
++
++  return i == N && Word[i] == 0;
++}
++
++STATIC
++BOOLEAN
++CfgNum (IN CONST CHAR8 *S, IN UINTN N, IN UINT32 Max, OUT UINT32 *Out)
++{
++  UINT32 V = 0;
++
++  if (N == 0 || N > 9) {
++    return FALSE;
++  }
++
++  for (UINTN i = 0; i < N; i++) {
++    if (S[i] < '0' || S[i] > '9') {
++      return FALSE;
++    }
++
++    V = V * 10 + (UINT32)(S[i] - '0');
++  }
++
++  *Out = (V > Max) ? Max : V;
++  return TRUE;
++}
++
++#define CFG_SPACE(c)  ((c) == ' ' || (c) == '\t' || (c) == '\r')
++
++// Returns how many non-empty lines it could not use (they change nothing), or -1 for a UTF-16 file (Cfg untouched).
++STATIC
++INTN
++CfgParse (IN CONST CHAR8 *Text, IN UINTN Len, IN OUT RUAN_CFG *Cfg)
++{
++  UINTN  P = 0;
++  INTN   Bad = 0;
++  UINT32 N;
++
++  if (Len >= 2 && (((UINT8)Text[0] == 0xFF && (UINT8)Text[1] == 0xFE) || ((UINT8)Text[0] == 0xFE && (UINT8)Text[1] == 0xFF))) {
++    return -1;
++  }
++
++  if (Len >= 3 && (UINT8)Text[0] == 0xEF && (UINT8)Text[1] == 0xBB && (UINT8)Text[2] == 0xBF) {
++    P = 3;
++  }
++
++  while (P < Len) {
++    UINTN Ks = P, End, Eq, Ke, Vs, Ve;
++
++    while (P < Len && Text[P] != '\n') {
++      P++;
++    }
++
++    End = P++;
++    for (UINTN i = Ks; i < End; i++) {
++      if (Text[i] == '#') {
++        End = i;
++        break;
++      }
++    }
++
++    for (Eq = Ks; Eq < End && Text[Eq] != '='; Eq++) {
++    }
++
++    Ke = Eq;
++    Vs = (Eq < End) ? Eq + 1 : End;
++    Ve = End;
++    while (Ks < Ke && CFG_SPACE (Text[Ks])) {
++      Ks++;
++    }
++
++    while (Ke > Ks && CFG_SPACE (Text[Ke - 1])) {
++      Ke--;
++    }
++
++    while (Vs < Ve && CFG_SPACE (Text[Vs])) {
++      Vs++;
++    }
++
++    while (Ve > Vs && CFG_SPACE (Text[Ve - 1])) {
++      Ve--;
++    }
++
++    if (Eq == End) {
++      Bad += (Ks < Ke) ? 1 : 0;  // blank/comment lines are fine, "foo" without '=' is not
++      continue;
++    }
++
++    CONST CHAR8 *K = Text + Ks, *V = Text + Vs;
++    UINTN        Kn = Ke - Ks, Vn = Ve - Vs;
++
++    if (CfgIs (K, Kn, "usb") && (CfgIs (V, Vn, "host") || CfgIs (V, Vn, "device"))) {
++      Cfg->UsbHost = CfgIs (V, Vn, "host");
++    } else if (CfgIs (K, Kn, "menu_timeout") && CfgNum (V, Vn, CFG_MAX_TIMEOUT, &N)) {
++      Cfg->MenuTimeout = N;
++    } else if (CfgIs (K, Kn, "pc_window") && CfgNum (V, Vn, CFG_MAX_PC_WINDOW, &N)) {
++      Cfg->PcWindow = N;
++    } else if (CfgIs (K, Kn, "touch_probe") && (CfgIs (V, Vn, "0") || CfgIs (V, Vn, "1"))) {
++      Cfg->TouchProbe = CfgIs (V, Vn, "1");
++    } else if (CfgIs (K, Kn, "fastboot_on_reset") && (CfgIs (V, Vn, "0") || CfgIs (V, Vn, "1"))) {
++      Cfg->FastbootOnReset = CfgIs (V, Vn, "1");
++    } else {
++      Bad++;
++    }
++  }
++
++  return Bad;
++}
++
++#endif

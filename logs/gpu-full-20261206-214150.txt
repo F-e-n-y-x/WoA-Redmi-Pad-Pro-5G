@@ -1,0 +1,393 @@
+214.296s --- TM-C: wddmtest.exe loop 6 s + \GPU Engine(*)\Utilization Percentage
+219.375s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 3.0889612077925
+219.375s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.375s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.375s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.39s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.39s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.39s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.39s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.39s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.39s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.39s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.406s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.406s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.406s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.406s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.406s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.406s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.406s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.406s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.421s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.421s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.421s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.421s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.421s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.421s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.421s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.421s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.437s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.437s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.437s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.437s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.437s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.437s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.437s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.453s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.453s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.453s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.453s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.453s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.468s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.468s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.468s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.468s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.468s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.484s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.484s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x002403c6_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.484s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.484s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.484s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.484s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.484s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.484s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.484s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.5s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.5s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.5s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.5s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.5s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.5s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.5s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.515s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.515s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.515s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.515s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.515s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.515s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0.00834039103548801
+219.515s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.515s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.515s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.531s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.531s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.531s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.531s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.531s   tm-c: \\ruan-pad\gpu engine(pid_6960_luid_0x00000000_0x002403c6_phys_0_eng_0_engtype_3d)\utilization percentage = 28.4423515667599
+219.531s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.531s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.531s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.531s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.546s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.546s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.546s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.546s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.546s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.546s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.562s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.562s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.562s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.562s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.562s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.562s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.562s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.562s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.562s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.578s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.578s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.578s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.578s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.578s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.578s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.578s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.578s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.593s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 4.52178313369028
+219.593s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.593s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.593s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.593s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.593s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.593s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.593s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.609s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.609s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.609s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.609s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.609s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.609s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.609s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.609s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.609s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.625s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.625s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.625s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.625s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.625s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.625s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.625s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.625s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.64s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.64s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.64s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.64s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.64s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.64s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.64s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.64s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.64s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.656s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.656s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.656s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.656s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.656s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.656s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.656s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.656s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.671s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.671s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.671s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.671s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x002403c6_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.671s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.671s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.671s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.671s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.687s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.687s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.687s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.687s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.687s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.687s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.687s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.687s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.703s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.703s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.703s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.703s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.703s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.703s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.703s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.703s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0.0144239648782449
+219.703s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.718s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.718s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.718s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.718s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.718s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.718s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.718s   tm-c: \\ruan-pad\gpu engine(pid_6960_luid_0x00000000_0x002403c6_phys_0_eng_0_engtype_3d)\utilization percentage = 27.6852223383265
+219.718s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.734s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.734s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.734s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.734s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.734s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.734s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.734s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.734s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.75s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.75s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.75s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.75s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.75s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.75s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.75s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.75s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.75s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.765s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.765s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.765s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.765s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.765s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.765s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.765s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.765s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.781s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.781s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 3.02916530438959
+219.781s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.781s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.781s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.781s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.781s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.781s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.781s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.796s   tm-c: \\ruan-pad\gpu engine(pid_1284_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.796s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.796s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.796s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.796s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.796s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.796s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.796s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.812s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.812s   tm-c: \\ruan-pad\gpu engine(pid_1820_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.812s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.812s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.812s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.812s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.812s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.812s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.828s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.828s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.828s   tm-c: \\ruan-pad\gpu engine(pid_3820_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.828s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.828s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.828s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.828s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.828s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.828s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.843s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.843s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.843s   tm-c: \\ruan-pad\gpu engine(pid_4428_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.843s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.843s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.843s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.843s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.859s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.859s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.859s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.859s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.859s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.875s   tm-c: \\ruan-pad\gpu engine(pid_4_luid_0x00000000_0x002403c6_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.875s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.875s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.875s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.875s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.875s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.875s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.875s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.89s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.89s   tm-c: \\ruan-pad\gpu engine(pid_5408_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.89s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.89s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.89s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.89s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.89s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.89s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.89s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.906s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.906s   tm-c: \\ruan-pad\gpu engine(pid_5720_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.906s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.906s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0.0120559026617597
+219.906s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.906s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.906s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.906s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.921s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.921s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.921s   tm-c: \\ruan-pad\gpu engine(pid_5736_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.921s   tm-c: \\ruan-pad\gpu engine(pid_6960_luid_0x00000000_0x002403c6_phys_0_eng_0_engtype_3d)\utilization percentage = 27.3002921759986
+219.921s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.921s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.921s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.921s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.921s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.937s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.937s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.937s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.937s   tm-c: \\ruan-pad\gpu engine(pid_7656_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.937s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.937s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.937s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.937s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.937s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.953s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.953s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.953s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.953s   tm-c: \\ruan-pad\gpu engine(pid_8176_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+219.953s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_0_engtype_3d)\utilization percentage = 0
+219.953s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_1_engtype_3d)\utilization percentage = 0
+219.953s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_2_engtype_3d)\utilization percentage = 0
+219.953s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_3_engtype_3d)\utilization percentage = 0
+219.968s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_4_engtype_3d)\utilization percentage = 0
+219.968s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_5_engtype_3d)\utilization percentage = 0
+219.968s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_6_engtype_3d)\utilization percentage = 0
+219.968s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_7_engtype_3d)\utilization percentage = 0
+219.968s   tm-c: \\ruan-pad\gpu engine(pid_836_luid_0x00000000_0x00008426_phys_0_eng_8_engtype_3d)\utilization percentage = 0
+224.343s   loop: D3DKMTEnumAdapters2 -> 00000000
+224.343s   loop: adapter 0: luid 00000000:000083ec sources 0 umd-private -> 00000000 dword0 00000002
+224.343s   loop: adapter 1: luid 00000000:002403c6 sources 0 umd-private -> 00000000 dword0 4e415552
+224.343s   loop: adapter 2: luid 00000000:00008426 sources 0 umd-private -> 00000000 dword0 00000002
+224.359s   loop: KMTQAITYPE_DRIVERVERSION -> 00000000
+224.359s   loop: driver version 2000 (WDDM 2.0 = 2000)
+224.359s   loop: D3DKMTCreateDevice -> 00000000
+224.359s   loop: D3DKMTCreatePagingQueue -> 00000000
+224.359s   loop: D3DKMTCreateContext -> 00000000
+224.359s   loop: context: command buffer 0000021E08540000 size 65536, allocation list 16, patch list 16
+224.359s   loop: D3DKMTCreateAllocation -> 00000000
+224.359s   loop: allocation handle 400001c0
+224.359s   loop: D3DKMTMakeResident -> 00000103
+224.359s   loop: MakeResident: paging fence 7001 (current 7000)
+224.375s   loop: D3DKMTRender -> 00000000
+224.375s   loop: D3DKMTLock -> 00000000
+224.375s   loop: allocation dword0 = 600d600d (600D600D = the CP executed our DMA buffer; C0DExxxx = the KMD's map-time write)
+224.375s   loop: D3DKMTUnlock -> 00000000
+224.375s   loop: render loop for 10 s (TM-C)...
+224.375s   loop: render loop done: 172485 iterations in lu ms
+224.375s   loop: D3DKMTDestroyAllocation -> 00000000
+224.375s   loop: D3DKMTDestroyContext -> 00000000
+224.375s   loop: D3DKMTDestroyPagingQueue -> 00000000
+224.375s   loop: D3DKMTDestroyDevice -> 00000000
+224.39s   loop: RESULT: PASS (the GPU executed a user DMA buffer that wrote the allocation; CPU read it via D3DKMTLock)
+224.39s --- vulkaninfo.exe --summary
+224.5s   vki: ==========
+224.5s   vki: VULKANINFO
+224.5s   vki: ==========
+224.5s   vki: 
+224.5s   vki: Vulkan Instance Version: 1.4.309
+224.5s   vki: 
+224.5s   vki: 
+224.5s   vki: Instance Extensions: count = 15
+224.5s   vki: -------------------------------
+224.5s   vki: VK_EXT_debug_report                    : extension revision 10
+224.515s   vki: VK_EXT_debug_utils                     : extension revision 2
+224.515s   vki: VK_EXT_surface_maintenance1            : extension revision 1
+224.515s   vki: VK_EXT_swapchain_colorspace            : extension revision 5
+224.515s   vki: VK_KHR_device_group_creation           : extension revision 1
+224.515s   vki: VK_KHR_external_fence_capabilities     : extension revision 1
+224.515s   vki: VK_KHR_external_memory_capabilities    : extension revision 1
+224.515s   vki: VK_KHR_external_semaphore_capabilities : extension revision 1
+224.515s   vki: VK_KHR_get_physical_device_properties2 : extension revision 2
+224.515s   vki: VK_KHR_get_surface_capabilities2       : extension revision 1
+224.515s   vki: VK_KHR_portability_enumeration         : extension revision 1
+224.515s   vki: VK_KHR_surface                         : extension revision 25
+224.531s   vki: VK_KHR_surface_protected_capabilities  : extension revision 1
+224.531s   vki: VK_KHR_win32_surface                   : extension revision 6
+224.531s   vki: VK_LUNARG_direct_driver_loading        : extension revision 1
+224.531s   vki: 
+224.531s   vki: Instance Layers:
+224.531s   vki: ----------------
+224.531s   vki: 
+224.531s   vki: Devices:
+224.531s   vki: ========
+224.531s   vki: GPU0:
+224.546s   vki: 	apiVersion         = 1.4.368
+224.546s   vki: 	driverVersion      = 26.99.99
+224.546s   vki: 	vendorID           = 0x5143
+224.546s   vki: 	deviceID           = 0x7010000
+224.546s   vki: 	deviceType         = PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU
+224.546s   vki: 	deviceName         = Turnip Adreno (TM) 710
+224.546s   vki: 	driverID           = DRIVER_ID_MESA_TURNIP
+224.546s   vki: 	driverName         = turnip Mesa driver
+224.562s   vki: 	driverInfo         = Mesa 27.0.0-devel (git-a4dbdbfc9b)
+224.562s   vki: 	conformanceVersion = 1.4.6.1
+224.562s   vki: 	deviceUUID         = 32cd819c-0f00-149b-ba2b-c350dd56a676
+224.562s   vki: 	driverUUID         = bb30f012-b752-a36c-0ec5-5d8b7536f4b3
+224.562s   vki: WARNING: [Loader Message] Code 0 : windows_read_data_files_in_registry: Registry lookup failed to get layer manifest files.
+225.328s --- vktest with GMEM + UBWC + LRZ enabled (TU_DEBUG=startup)
+225.984s --- gltest.exe (Zink OpenGL)
+226.437s   gl: gltest: loaded opengl32.dll at 00007FF995D90000
+226.437s   gl: GL_VENDOR  : Mesa
+226.437s   gl: GL_RENDERER: zink Vulkan 1.4(Turnip Adreno (TM) 710 (MESA_TURNIP))
+226.437s   gl: GL_VERSION : 4.6 (Compatibility Profile) Mesa 27.0.0-devel (git-a4dbdbfc9b)
+226.437s   gl: readback corner(2,2) RGBA = 20 40 80 ff (want ~20 40 80 ff)
+226.437s   gl: RESULT: PASS
+226.453s   gl: TU: info: TU_DEBUG=0x1
+226.453s   gl: TU: info: Created an instance
+226.453s   gl: TU: info: wddm: adapter 0 (luid 00000000:000083ec): not msm, msm 0.0 chip 00000000
+226.453s   gl: TU: info: wddm: adapter 1 (luid 00000000:002403c6): ruanwddm, msm 1.9 chip 07010000
+226.453s   gl: TU: info: TU_AUTOTUNE: Algorithm: BANDWIDTH, Mod Flags: 0x0 (), Metric Flags: 0x2 (SAMPLES )
+226.453s   gl: TU: info: wddm: GEM_SUBMIT queue 1 bos 18 cmds 2 (cmd0 off 0x0 size 1048) -> 0 fence 3506
+226.453s   gl: TU: info: wddm: GEM_SUBMIT queue 1 bos 23 cmds 2 (cmd0 off 0x0 size 1244) -> 0 fence 3507
+226.453s   gl: TU: info: wddm: GEM_SUBMIT queue 1 bos 26 cmds 1 (cmd0 off 0x0 size 1040) -> 0 fence 3508
+226.453s   gl: TU: info: wddm: GEM_SUBMIT queue 1 bos 29 cmds 1 (cmd0 off 0x0 size 880) -> 0 fence 3509
+226.453s   gl: TU: info: wddm: GEM_SUBMIT queue 1 bos 32 cmds 1 (cmd0 off 0x0 size 968) -> 0 fence 3510
+226.468s   gltest exit 

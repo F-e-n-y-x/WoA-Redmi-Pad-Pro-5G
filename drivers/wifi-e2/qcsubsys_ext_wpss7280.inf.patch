@@ -1,0 +1,34 @@
+--- a/qcsubsys_ext_wpss7280.inf
++++ b/qcsubsys_ext_wpss7280.inf
+@@ -16,7 +16,7 @@
+ ClassGuid={e2f84ce7-8efa-411c-aa69-97454ca4cb57}
+ ExtensionId={3f1cae39-47ba-4c4d-b608-aba9926d5bbe}
+ Provider=%QUALCOMM%
+-DriverVer = 06/12/2024,2.0.4056.4400
++DriverVer = 06/12/2024,2.0.4056.4401
+ CatalogFile=qcsubsys_ext_wpss7280.cat
+ PnpLockDown=1
+ 
+@@ -59,13 +59,20 @@
+ HKR,WPSS,"RPE_PreShutdownClientList",%REG_MULTI_SZ%,%GUID_WPSS_RPE_CLIENT_WLAN%
+ 
+ ;Interfaces needed by WPSS
+-HKR,WPSS,"Interfaces",%REG_MULTI_SZ%,%GUID_TFTP_INTERFACE%,%GUID_DEVINTERFACE_PIL_TZ%,%GUID_DEVINTERFACE_GLINK%
++; ruan: PIL_TZ dropped - qcpil only publishes it after the TrEE PassThrough {ae865c08} arrives, which ruan has no driver for;
++; with the WPSS already started by UEFI qcsubsys does not need PIL (research/wifi-port.md 15c)
++HKR,WPSS,"Interfaces",%REG_MULTI_SZ%,%GUID_TFTP_INTERFACE%,%GUID_DEVINTERFACE_GLINK%
+ ; WDOG bite workaround handling configuration
+ HKR,WPSS,"IgnoreWdogEnabled",%REG_DWORD%,0x1
+ ;Reg key to decide if we want to skip checking  for a UEFI loaded subsystem
+ ; 1 - Skip the check
+ ; 0 - Check for uefi loaded subsystem
+-HKR,WPSS,"UefiLoadedSubsysDetectionStatus",%REG_DWORD%,0x1
++HKR,WPSS,"UefiLoadedSubsysDetectionStatus",%REG_DWORD%,0x0
++; ruan E2: our UEFI (out/uefi-wifi.img) starts the WPSS through TZ PAS 6. qcsubsys7280.sys then asks TZ (SCM 0x0200021A) and
++; reads the WPSS SMP2P "slave-kernel" entry (research/wifi-port.md section 7). Action 1 = keep the UEFI-loaded image running
++; (2 = shut it down and reload). TZ proc id 6 = PAS id of the WPSS (also the driver default for this subsystem type).
++HKR,WPSS,"SubsysUefiLoadedImageAction",%REG_DWORD%,0x1
++HKR,WPSS,"UefiLoadedImageTZProcID",%REG_DWORD%,0x6
+ 
+ [SUBSYSReg_common]
+ HKR,,"WaitForVolStartupAppComplete",%REG_DWORD%,1

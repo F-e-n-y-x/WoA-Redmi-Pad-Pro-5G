@@ -1,0 +1,12 @@
+--- a/qcwlan_ext_wpss7280.inf	2026-12-03 10:46:53.532351117 +0530
++++ b/qcwlan_ext_wpss7280.inf	2026-12-03 10:46:53.532987706 +0530
+@@ -65,7 +65,8 @@
+ 
+ [PIL_Reg_common]
+ HKR ,SubsystemLoad\WPSS,MemoryAlignment,%REG_DWORD%,0x00100000
+-HKR ,SubsystemLoad\WPSS,MemoryAddress,%REG_DWORD%,0x9AE00000
++; ruan: wpss_region 0x85300000 (lisa 0x9AE00000); same size 0x1900000
++HKR ,SubsystemLoad\WPSS,MemoryAddress,%REG_DWORD%,0x85300000
+ HKR ,SubsystemLoad\WPSS,MemoryReservation,%REG_DWORD%,0x1900000
+ 
+ [PDSR_Device_JSN_EXT.NT]

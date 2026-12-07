@@ -1,0 +1,12 @@
+--- a/qcpil.inf
++++ b/qcpil.inf
+@@ -15,7 +15,8 @@
+ Class=System
+ ClassGuid={4d36e97d-e325-11ce-bfc1-08002be10318}
+ Provider=%QUALCOMM%
+-DriverVer = 06/12/2024,1.0.4056.4400
++; ruan: patched .sys (PIL_TZ without the SMMU interface, research/wifi-port.md section 15b), test-signed; version +1 (delete the WHQL oem package first)
++DriverVer = 06/12/2024,1.0.4056.4401
+ CatalogFile=qcpil.cat
+ PnpLockDown=1
+ 

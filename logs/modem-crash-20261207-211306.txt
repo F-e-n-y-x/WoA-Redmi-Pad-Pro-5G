@@ -1,0 +1,11 @@
+21:13:06 reboot tablet
+21:23:21 fastboot after 580 s
+Sending 'boot.img' (2128 KB)                       OKAY [  0.069s]
+Booting                                            OKAY [  0.293s]
+Finished. Total time: 0.363s
+21:31:29 ipab driver: ssh: connect to host 192.168.11.161 port 22: No route to host
+21:31:29 --- sample 0
+ssh: connect to host 192.168.11.161 port 22: No route to host
+21:31:50 --- sample 1
+21:32:08 --- sample 2
+21:32:26 --- sample 3

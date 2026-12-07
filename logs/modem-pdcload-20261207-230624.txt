@@ -1,0 +1,258 @@
+qsocket = 1
+DMS (svc 0x02): node 0 port 76 inst 0x01
+NAS (svc 0x03): node 0 port 60 inst 0x01
+WMS (svc 0x05): node 0 port 64 inst 0x01
+UIM (svc 0x0b): node 0 port 63 inst 0x01
+[DMS Get Revision] msg 0x0023 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 "MPSS.DE.3.1.1.c1-00021-NETRANI_GENALL_PACK-1.79677.74  1  [Aug 12 2026 13:14:43]"
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[UIM Get Card Status] msg 0x002f -> node 0 port 63: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x11 len 3: 02 02 02 
+    TLV 0x10 len 77: 00 00 ff ff ff ff ff ff 02 01 00 00 00 00 02 02 07 02 0b 00 00 10 a0 00 00 00 87 10 02 ff ff ff
+      ff 89 03 01 00 00 00 03 0a 0a 01 0a 0a 05 01 00 0b 00 00 0c a0 00 00 00 87 10 04 ff ff ff ff 89
+      00 03 0a 0a 00 00 00 02 00 00 00 03 00 
+    (5 TLVs hidden: may hold SIM/subscriber identifiers)
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 2: 80 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get System Info] msg 0x004d -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x2f len 4: 00 00 00 00 
+[WMS Get Routes] msg 0x0033 -> node 0 port 64: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 26: 06 00 00 00 ff 02 00 01 00 01 00 02 00 01 00 03 00 01 00 04 00 01 00 05 ff 02 
+    TLV 0x10 len 1: 00 
+chunk @0 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 00 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 68 00 00 
+chunk @1024 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 01 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 64 00 00 
+chunk @2048 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 02 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 60 00 00 
+chunk @3072 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 03 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 5c 00 00 
+chunk @4096 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 04 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 58 00 00 
+chunk @5120 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 05 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 54 00 00 
+chunk @6144 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 06 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 50 00 00 
+chunk @7168 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 07 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 4c 00 00 
+chunk @8192 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 08 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 48 00 00 
+chunk @9216 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 09 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 44 00 00 
+chunk @10240 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 0a 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 40 00 00 
+chunk @11264 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 0b 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 3c 00 00 
+chunk @12288 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 0c 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 38 00 00 
+chunk @13312 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 0d 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 34 00 00 
+chunk @14336 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 0e 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 30 00 00 
+chunk @15360 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 0f 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 2c 00 00 
+chunk @16384 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 10 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 28 00 00 
+chunk @17408 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 11 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 24 00 00 
+chunk @18432 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 12 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 20 00 00 
+chunk @19456 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 13 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 1c 00 00 
+chunk @20480 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 14 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 18 00 00 
+chunk @21504 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 15 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 14 00 00 
+chunk @22528 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 16 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 10 00 00 
+chunk @23552 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 17 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 0c 00 00 
+chunk @24576 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 18 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 08 00 00 
+chunk @25600 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 19 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 04 00 00 
+chunk @26624 (1024 bytes)
+[PDC Load Config] msg 0x0026 -> node 0 port 27: send rc=1072
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 1a 01 00 00 
+    TLV 0x11 len 4: 00 04 00 00 
+    TLV 0x12 len 4: 00 00 00 00 
+[PDC Set Selected Config (platform)] msg 0x0023 -> node 0 port 27: send rc=42
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 23 00 00 00 
+[PDC Activate Config (platform)] msg 0x0027 -> node 0 port 27: send rc=21
+    result: SUCCESS (status 0, error 0x0000)
+    TIMEOUT (3 s, no reply)
+RESULT: PARTIAL (35/36 queries succeeded)

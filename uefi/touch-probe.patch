@@ -1,0 +1,313 @@
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-03 04:48:17.048000202 +0530
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-03 04:48:17.050553262 +0530
+@@ -17,6 +17,7 @@
+ #include <Library/UefiLib.h>
+ #include <Library/UefiRuntimeServicesTableLib.h>
+ #include <Protocol/BlockIo.h>
++#include <Protocol/EFIClock.h>
+ #include <Protocol/EFIUsbMsd.h>
+ #include <Protocol/GraphicsOutput.h>
+ #include <Protocol/LoadedImage.h>
+@@ -581,6 +582,284 @@
+   Print (L"RuanTest: usb host: GCTL %08x -> %08x (PrtCapDir %u)\n", Before, After, (After >> 12) & 3);
+ }
+ 
++#ifndef RUAN_TOUCH_PROBE
++#define RUAN_TOUCH_PROBE  1
++#endif
++
++#if RUAN_TOUCH_PROBE
++// Touch probe: NT36532 on QUP wrapper 1 SE3 (spi@a8c000, CS0). Enables the QUP clocks + pin mux and leaves them on for a
++// PEP-less polled Windows driver, then reads the chip ID over GENI SPI (FIFO mode, polling). Register layout = Linux
++// qcom-geni-se.h / spi-geni-qcom.c and the pipa nt36532spi.c driver; TLMM layout = msm pinctrl-parrot.h (REG_BASE 0x100000).
++#define SE3          0x00A8C000UL
++#define TLMM_CTL(n)  (0x0F100000UL + 0x1000UL * (n))
++#define TLMM_IO(n)   (TLMM_CTL (n) + 4)
++#define RD(a)        (*(volatile UINT32 *)(UINTN)(a))
++#define WR(a, v)     (*(volatile UINT32 *)(UINTN)(a) = (v))
++
++#define GENI_FORCE_DEFAULT_REG   0x020
++#define GENI_OUTPUT_CTRL         0x024
++#define GENI_CGC_CTRL            0x028
++#define GENI_STATUS              0x040
++#define GENI_SER_M_CLK_CFG       0x048
++#define GENI_SER_S_CLK_CFG       0x04C
++#define GENI_IF_DISABLE_RO       0x064
++#define GENI_FW_REVISION_RO      0x068
++#define GENI_CLK_SEL             0x07C
++#define SE_SPI_CPHA              0x224
++#define SE_SPI_LOOPBACK          0x22C
++#define SE_SPI_CPOL              0x230
++#define SE_SPI_DEMUX_OUTPUT_INV  0x24C
++#define SE_SPI_DEMUX_SEL         0x250
++#define SE_GENI_BYTE_GRAN        0x254
++#define SE_GENI_DMA_MODE_EN      0x258
++#define SE_SPI_TRANS_CFG         0x25C
++#define SE_GENI_TX_PACKING_CFG0  0x260
++#define SE_GENI_TX_PACKING_CFG1  0x264
++#define SE_SPI_WORD_LEN          0x268
++#define SE_SPI_TX_TRANS_LEN      0x26C
++#define SE_SPI_RX_TRANS_LEN      0x270
++#define SE_SPI_PRE_POST_CMD_DLY  0x274
++#define SE_GENI_RX_PACKING_CFG0  0x284
++#define SE_GENI_RX_PACKING_CFG1  0x288
++#define SE_GENI_M_CMD0           0x600
++#define SE_GENI_M_CMD_CTRL_REG   0x604
++#define SE_GENI_M_IRQ_STATUS     0x610
++#define SE_GENI_M_IRQ_EN         0x614
++#define SE_GENI_M_IRQ_CLEAR      0x618
++#define SE_GENI_S_IRQ_CLEAR      0x648
++#define SE_GENI_TX_FIFOn         0x700
++#define SE_GENI_RX_FIFOn         0x780
++#define SE_GENI_TX_FIFO_STATUS   0x800
++#define SE_GENI_RX_FIFO_STATUS   0x804
++#define SE_GENI_RX_WATERMARK_REG 0x810
++#define SE_GENI_RX_RFR_WATERMARK_REG 0x814
++#define SE_DMA_TX_IRQ_CLR        0xC44
++#define SE_DMA_RX_IRQ_CLR        0xD44
++#define SE_GSI_EVENT_EN          0xE18
++#define SE_HW_PARAM_0            0xE24
++#define SE_DMA_GENERAL_CFG       0xE30
++
++#define M_CMD_DONE      BIT0
++#define M_CMD_ERR_MASK  0x3EU          // overrun, illegal, failure, cancel, abort
++#define M_RX_FIFO_WM    BIT26
++#define M_RX_FIFO_LAST  BIT27
++#define M_TX_FIFO_WM    BIT30
++#define SPI_TX_ONLY     1U
++#define SPI_FULL_DUPLEX 3U
++#define XFER_SPINS      200000U        // x 1 us stall: ~0.2 s worst case per transfer
++
++STATIC UINT32 mFifoDepth = 16;
++
++STATIC
++EFI_STATUS
++GeniXfer (IN CONST UINT8 *Tx, OUT UINT8 *Rx OPTIONAL, IN UINT32 Len)
++{
++  UINT32 Words = (Len + 3) / 4, TxW = 0, Got = 0, St = 0;
++
++  WR (SE3 + SE_GENI_M_IRQ_CLEAR, 0xFFFFFFFF);
++  WR (SE3 + SE_SPI_TX_TRANS_LEN, Len);
++  WR (SE3 + SE_SPI_RX_TRANS_LEN, Rx != NULL ? Len : 0);
++  WR (SE3 + SE_GENI_M_CMD0, (Rx != NULL ? SPI_FULL_DUPLEX : SPI_TX_ONLY) << 27);
++  for (UINT32 Spin = 0; Spin < XFER_SPINS; Spin++) {
++    while (TxW < Words && (RD (SE3 + SE_GENI_TX_FIFO_STATUS) & 0x0FFFFFFF) < mFifoDepth - 1) {
++      UINT32 W = 0;
++      for (UINT32 b = 0; b < 4 && TxW * 4 + b < Len; b++) {
++        W |= (UINT32)Tx[TxW * 4 + b] << (8 * b);
++      }
++
++      WR (SE3 + SE_GENI_TX_FIFOn, W);
++      TxW++;
++    }
++
++    St = RD (SE3 + SE_GENI_M_IRQ_STATUS);
++    if (Rx != NULL) {
++      UINT32 Wc = RD (SE3 + SE_GENI_RX_FIFO_STATUS) & 0x01FFFFFF;
++      for (UINT32 k = 0; k < Wc && k < 64; k++) {
++        UINT32 W = RD (SE3 + SE_GENI_RX_FIFOn);
++        for (UINT32 b = 0; b < 4 && Got < Len; b++, Got++) {
++          Rx[Got] = (UINT8)(W >> (8 * b));
++        }
++      }
++
++      if (St & (M_RX_FIFO_WM | M_RX_FIFO_LAST)) {
++        WR (SE3 + SE_GENI_M_IRQ_CLEAR, St & (M_RX_FIFO_WM | M_RX_FIFO_LAST));
++      }
++    }
++
++    if (St & M_TX_FIFO_WM) {
++      WR (SE3 + SE_GENI_M_IRQ_CLEAR, M_TX_FIFO_WM);
++    }
++
++    if (St & M_CMD_ERR_MASK) {
++      Print (L"touch: xfer error m_irq=%08x len=%u\n", St, Len);
++      WR (SE3 + SE_GENI_M_IRQ_CLEAR, 0xFFFFFFFF);
++      return EFI_DEVICE_ERROR;
++    }
++
++    if ((St & M_CMD_DONE) && TxW >= Words && (Rx == NULL || Got >= Len)) {
++      WR (SE3 + SE_GENI_M_IRQ_CLEAR, 0xFFFFFFFF);
++      return EFI_SUCCESS;
++    }
++
++    gBS->Stall (1);
++  }
++
++  Print (L"touch: xfer timeout len=%u txw=%u got=%u m_irq=%08x rxst=%08x txst=%08x status=%08x\n", Len, TxW, Got, St,
++         RD (SE3 + SE_GENI_RX_FIFO_STATUS), RD (SE3 + SE_GENI_TX_FIFO_STATUS), RD (SE3 + GENI_STATUS));
++  WR (SE3 + SE_GENI_M_CMD_CTRL_REG, BIT2);  // cancel
++  gBS->Stall (100);
++  WR (SE3 + SE_GENI_M_IRQ_CLEAR, 0xFFFFFFFF);
++  return EFI_TIMEOUT;
++}
++
++// Novatek SPI (Linux nt36xxx_spi / pipa): page = 0xFF|W, addr[22:15], addr[14:7]; read = (addr & 0x7F), dummy, data...
++STATIC
++EFI_STATUS
++NvtRead (IN UINT32 Addr, OUT UINT8 *Out, IN UINT32 N)
++{
++  UINT8      Page[3] = { 0xFF, (UINT8)(Addr >> 15), (UINT8)(Addr >> 7) };
++  UINT8      Tx[16]  = { (UINT8)(Addr & 0x7F) }, Rx[16] = { 0 };
++  EFI_STATUS Status;
++
++  ASSERT (N + 2 <= sizeof (Tx));
++  Status = GeniXfer (Page, NULL, sizeof (Page));
++  if (!EFI_ERROR (Status)) {
++    Status = GeniXfer (Tx, Rx, N + 2);
++    CopyMem (Out, Rx + 2, N);
++  }
++
++  return Status;
++}
++
++STATIC
++VOID
++TouchProbe (VOID)
++{
++  STATIC CONST CHAR8 *Clocks[] = {
++    "gcc_qupv3_wrap_1_m_ahb_clk", "gcc_qupv3_wrap_1_s_ahb_clk", "gcc_qupv3_wrap1_core_2x_clk",
++    "gcc_qupv3_wrap1_core_clk", "gcc_qupv3_wrap1_s3_clk",  // s3 last: its Id is used for the rate below
++  };
++  EFI_CLOCK_PROTOCOL *Clk;
++  UINTN               Id = 0;
++  UINT32              Hz = 0, Fw, Proto, IfDis, Hw0, Div, Cfg[4], Idx = 7;
++  UINT8               Chip[7] = { 0 };
++  EFI_STATUS          Status;
++
++  Print (L"touch: probe start (SE3 0x%x, NT36532 CS0)\n", SE3);
++
++  // 1. clocks
++  Status = gBS->LocateProtocol (&gEfiClockProtocolGuid, NULL, (VOID **)&Clk);
++  if (EFI_ERROR (Status)) {
++    Print (L"touch: no clock protocol: %r\n", Status);
++    return;
++  }
++
++  Print (L"touch: clock protocol version 0x%Lx\n", Clk->Version);
++  for (UINTN i = 0; i < ARRAY_SIZE (Clocks); i++) {
++    Status = Clk->GetClockID (Clk, Clocks[i], &Id);
++    if (!EFI_ERROR (Status)) {
++      Status = Clk->EnableClock (Clk, Id);
++    }
++
++    Print (L"touch: clk %a id=%u enable=%r\n", Clocks[i], Id, Status);
++    if (EFI_ERROR (Status)) {
++      return;  // an unclocked SE register access would hang the bus
++    }
++  }
++
++  Status = Clk->SetClockFreqHz (Clk, Id, 19200000, EFI_CLOCK_FREQUENCY_HZ_CLOSEST, &Hz);
++  Print (L"touch: s3 set 19.2 MHz: %r result=%u\n", Status, Hz);
++  Hz = 0;
++  Status = Clk->GetClockFreqHz (Clk, Id, &Hz);
++  Print (L"touch: s3 rate %r %u Hz\n", Status, Hz);
++
++  // 2. pins: gpio10-13 = qup1_se3_l0..l3 (func 1), 6 mA (drv 2), no pull; gpio54 = GPIO input, pull-up
++  for (UINT32 n = 10; n <= 13; n++) {
++    UINT32 Old = RD (TLMM_CTL (n));
++    WR (TLMM_CTL (n), (Old & ~0x3FFU) | (1U << 2) | (2U << 6));
++    Print (L"touch: gpio%u ctl %08x -> %08x\n", n, Old, RD (TLMM_CTL (n)));
++  }
++
++  {
++    UINT32 Old = RD (TLMM_CTL (54));
++    WR (TLMM_CTL (54), (Old & ~(0xFU << 2 | BIT9 | 3U)) | 3U);
++    Print (L"touch: gpio54 ctl %08x -> %08x in=%u\n", Old, RD (TLMM_CTL (54)), RD (TLMM_IO (54)) & 1);
++  }
++
++  // 3. SE firmware
++  Fw    = RD (SE3 + GENI_FW_REVISION_RO);
++  Proto = (Fw >> 8) & 0xFF;
++  IfDis = RD (SE3 + GENI_IF_DISABLE_RO);
++  Hw0   = RD (SE3 + SE_HW_PARAM_0);
++  Print (L"touch: SE fw_rev=%08x proto=%u (1=SPI) if_disable=%08x hw_param0=%08x status=%08x m_clk=%08x clk_sel=%08x dma_mode=%08x\n",
++         Fw, Proto, IfDis, Hw0, RD (SE3 + GENI_STATUS), RD (SE3 + GENI_SER_M_CLK_CFG), RD (SE3 + GENI_CLK_SEL),
++         RD (SE3 + SE_GENI_DMA_MODE_EN));
++  if (Proto != 1) {
++    Print (L"touch: SE3 has no SPI firmware loaded, stop (firmware load not attempted)\n");
++    return;
++  }
++
++  if (IfDis & BIT0) {
++    Print (L"touch: SE3 FIFO interface disabled (GSI-only), FIFO polling impossible, stop\n");
++    return;
++  }
++
++  if (((Hw0 >> 16) & 0x3F) >= 4) {
++    mFifoDepth = (Hw0 >> 16) & 0x3F;
++  }
++
++  // 4. GENI init (geni_se_io_init + FIFO mode + SPI mode 0 / 8-bit / CS0), same sequence as pipa GeniInit
++  WR (SE3 + GENI_CGC_CTRL, RD (SE3 + GENI_CGC_CTRL) | 0x7F);
++  WR (SE3 + SE_DMA_GENERAL_CFG, RD (SE3 + SE_DMA_GENERAL_CFG) | 0xF);
++  WR (SE3 + GENI_OUTPUT_CTRL, 0x7F);
++  WR (SE3 + GENI_FORCE_DEFAULT_REG, 1);
++  WR (SE3 + SE_GENI_M_IRQ_CLEAR, 0xFFFFFFFF);
++  WR (SE3 + SE_GENI_S_IRQ_CLEAR, 0xFFFFFFFF);
++  WR (SE3 + SE_DMA_TX_IRQ_CLR, 0xFFFFFFFF);
++  WR (SE3 + SE_DMA_RX_IRQ_CLR, 0xFFFFFFFF);
++  WR (SE3 + SE_GENI_RX_WATERMARK_REG, 1);
++  WR (SE3 + SE_GENI_RX_RFR_WATERMARK_REG, mFifoDepth - 2);
++  WR (SE3 + SE_GSI_EVENT_EN, 0);
++  WR (SE3 + SE_GENI_DMA_MODE_EN, RD (SE3 + SE_GENI_DMA_MODE_EN) & ~BIT0);
++  // SE_IRQ_EN (the GIC line) is left alone: UEFI polls, it does not take SPI 388
++  WR (SE3 + SE_GENI_M_IRQ_EN, RD (SE3 + SE_GENI_M_IRQ_EN) | M_CMD_DONE | M_CMD_ERR_MASK | M_RX_FIFO_WM | M_RX_FIFO_LAST | M_TX_FIFO_WM);
++  WR (SE3 + SE_SPI_LOOPBACK, 0);
++  WR (SE3 + SE_SPI_DEMUX_SEL, 0);
++  WR (SE3 + SE_SPI_DEMUX_OUTPUT_INV, 0);
++  WR (SE3 + SE_SPI_CPHA, 0);
++  WR (SE3 + SE_SPI_CPOL, 0);
++  WR (SE3 + SE_SPI_WORD_LEN, 8 - 4);
++  WR (SE3 + SE_SPI_TRANS_CFG, RD (SE3 + SE_SPI_TRANS_CFG) & ~BIT1);  // CS held for the whole transfer
++  WR (SE3 + SE_SPI_PRE_POST_CMD_DLY, 0);
++  for (UINT32 i = 0; i < 4; i++) {  // geni_se_config_packing (bpw 8, 4 words, MSB first)
++    Cfg[i] = (Idx << 5) | BIT4 | (7U << 1);
++    Idx    = (i + 1) * 8 + 7;
++  }
++
++  Cfg[3] |= 1;
++  WR (SE3 + SE_GENI_TX_PACKING_CFG0, Cfg[0] | (Cfg[1] << 10));
++  WR (SE3 + SE_GENI_TX_PACKING_CFG1, Cfg[2] | (Cfg[3] << 10));
++  WR (SE3 + SE_GENI_RX_PACKING_CFG0, Cfg[0] | (Cfg[1] << 10));
++  WR (SE3 + SE_GENI_RX_PACKING_CFG1, Cfg[2] | (Cfg[3] << 10));
++  WR (SE3 + SE_GENI_BYTE_GRAN, 0);
++  // SCLK <= 9.6 MHz (DT spi-max-frequency); unknown/zero rate -> divider 2 as pipa (19.2 MHz XO / 2)
++  Div = (Hz == 0) ? 2 : (Hz + 9600000 - 1) / 9600000;
++  Div = (Div == 0) ? 1 : (Div > 0xFFF ? 0xFFF : Div);
++  WR (SE3 + GENI_CLK_SEL, 0);
++  WR (SE3 + GENI_SER_M_CLK_CFG, (Div << 4) | 1);
++  WR (SE3 + GENI_SER_S_CLK_CFG, (Div << 4) | 1);
++  Print (L"touch: GENI init done fifo_depth=%u div=%u (~%u Hz) m_clk=%08x word_len=%08x trans_cfg=%08x\n", mFifoDepth, Div,
++         Hz / Div, RD (SE3 + GENI_SER_M_CLK_CFG), RD (SE3 + SE_SPI_WORD_LEN), RD (SE3 + SE_SPI_TRANS_CFG));
++
++  // 5. NT36532 chip ID: 7 bytes at 0x1FB104 (pipa), bytes 3..5 = 32 65 03. No chip reset, no writes besides the page select.
++  Status = NvtRead (0x1FB104, Chip, sizeof (Chip));
++  Print (L"touch: chip id @1FB104 %r: %02x %02x %02x %02x %02x %02x %02x -> %s\n", Status, Chip[0], Chip[1], Chip[2], Chip[3],
++         Chip[4], Chip[5], Chip[6],
++         (!EFI_ERROR (Status) && Chip[3] == 0x32 && Chip[4] == 0x65 && Chip[5] == 0x03) ? L"NT36532 OK" : L"no match");
++  Print (L"touch: probe end (clocks and pins left on)\n");
++}
++#endif
++
+ STATIC
+ VOID
+ RebootToFastboot (VOID)
+@@ -723,6 +1002,10 @@
+     RunShell (ImageHandle, Self, mCommands[i]);
+   }
+ 
++#if RUAN_TOUCH_PROBE
++  TouchProbe ();
++#endif
++
+   if (!EFI_ERROR (gBS->AllocatePages (AllocateAnyPages, EfiBootServicesData, EFI_SIZE_TO_PAGES (PUSH_CAP), &PushAddr))) {
+     mPush = (UINT8 *)(UINTN)PushAddr;
+     ZeroMem (mPush + PUSH_CAP - BLOCK_SIZE, BLOCK_SIZE);
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-03 04:48:17.048886532 +0530
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-03 04:48:17.050466882 +0530
+@@ -38,3 +38,4 @@
+   gEfiUsbMsdProtocolGuid
+   gEfiSimpleFileSystemProtocolGuid
+   gEfiDevicePathProtocolGuid
++  gEfiClockProtocolGuid

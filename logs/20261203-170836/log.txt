@@ -1,0 +1,63 @@
+
+===== RuanTest: Shell.efi -nomap -noversion -exit acpiview -l =====
+
+Installed Table(s):
+	   1. RSDP
+	   2. XSDT
+	   3. FACP
+	   4. DSDT
+	   5. APIC
+	   6. GTDT
+	   7. PPTT
+	   8. SPCR
+	   9. BGRT
+
+===== RuanTest: exit Success =====
+RuanTest: cfg Success, 0 bad line(s): usb=host menu_timeout=15 pc_window=0 touch_probe=0 fastboot_on_reset=1 display=0x0 scale=0
+RuanTest: gunyah wdt disable=1 bite300s=0 bark300s=0 ping=0
+UFSMAP lu=0 lun=2 blocks=30535680 bs=4096 usable=6-30535677 gptwrite=0 data=22147072-30535674
+UFSMAP lu=1 lun=3 blocks=3072 bs=4096 usable=3-3069 gptwrite=0 data=0-0
+UFSMAP lu=2 lun=4 blocks=3072 bs=4096 usable=3-3069 gptwrite=0 data=0-0
+UFSMAP lu=3 lun=5 blocks=8192 bs=4096 usable=3-8189 gptwrite=0 data=0-0
+UFSMAP lu=4 lun=6 blocks=720896 bs=4096 usable=5-720891 gptwrite=0 data=0-0
+UFSMAP lu=5 lun=7 blocks=8192 bs=4096 usable=3-8189 gptwrite=0 data=0-0
+RuanTest: bootloader mark rc=0 (00 -> 04)
+wpss: E1 start (PILDxe FULL_WPSS, PAS id 6)
+wpss: scm protocol Success rev 0x40001
+wpss: pil protocol Success rev 0x10003
+wpss: smp2p before: rc -207 (entries 0)
+wpss: imem before [0] '?????o?V' base 0x5E7F559DFA996570 size 0xD9A52C27
+wpss: imem before [1] '??????Q9' base 0x904AE3E7ECA8AC50 size 0x54544F38
+wpss: imem before [2] '???I????' base 0x2F1D8F145813597F size 0x756F3B36
+wpss: imem before [3] '?Q???n??' base 0x73EDF381C6E3F1D7 size 0xB10BA5A4
+wpss: imem before [4] '+???Z???' base 0xCE02DAC839554001 size 0x23D1359E
+wpss: imem before [5] '?I?????{' base 0x1A245E9A240695E5 size 0xDDF66104
+wpss: imem before [6] 'Q???????' base 0x92EB42601D2796AC size 0xDCAFE46B
+wpss: imem before [7] '_?J????,' base 0xAD426CB45B354516 size 0x11D56E09
+wpss: imem before [8] '?M$Ke9B?' base 0xFBD3721D08E300CB size 0xFA912687
+wpss: imem before [9] '?k????O?' base 0x1972AD85FD9FA32F size 0x7EFBC49E
+wpss: imem before: 10 of 10 load-info slots used
+wpss: scm is_supported smc 0x02000207 pas 6: Success res 1 0 0 0
+wpss: scm query(before) smc 0x0200021A pas 6: Unsupported res 0 0 0 0
+wpss: qmp open state 4 after 1 ms (4 = open)
+wpss: qmp load_state wpss on: state 4 after 1 ms (4 = AOP took it, 5 = not taken)
+wpss: not done in E1: RPMh cx/mx proxy votes, WCN VRMs, WL_EN gpio36 (PILProxyDxe has no WPSS proxy)
+wpss: ProcessPilImage(FULL_WPSS) ...
+wpss: ProcessPilImage(FULL_WPSS) = Load Error in 2 ms
+wpss: imem after [0] '?????o?V' base 0x5E7F559DFA996570 size 0xD9A52C27
+wpss: imem after [1] '??????Q9' base 0x904AE3E7ECA8AC50 size 0x54544F38
+wpss: imem after [2] '???I????' base 0x2F1D8F145813597F size 0x756F3B36
+wpss: imem after [3] '?Q???n??' base 0x73EDF381C6E3F1D7 size 0xB10BA5A4
+wpss: imem after [4] '+???Z???' base 0xCE02DAC839554001 size 0x23D1359E
+wpss: imem after [5] '?I?????{' base 0x1A245E9A240695E5 size 0xDDF66104
+wpss: imem after [6] 'Q???????' base 0x92EB42601D2796AC size 0xDCAFE46B
+wpss: imem after [7] '_?J????,' base 0xAD426CB45B354516 size 0x11D56E09
+wpss: imem after [8] '?M$Ke9B?' base 0xFBD3721D08E300CB size 0xFA912687
+wpss: imem after [9] '?k????O?' base 0x1972AD85FD9FA32F size 0x7EFBC49E
+wpss: imem after: 10 of 10 load-info slots used
+wpss: scm query(after) smc 0x0200021A pas 6: Unsupported res 0 0 0 0
+wpss: smp2p t+0 ms: rc -207 slave-kernel 0x0
+wpss: smp2p end: rc -207 (entries 0)
+wpss: scm query(end) smc 0x0200021A pas 6: Unsupported res 0 0 0 0
+wpss: dbg: 0 pil lines in the log buffer
+wpss: E1 done

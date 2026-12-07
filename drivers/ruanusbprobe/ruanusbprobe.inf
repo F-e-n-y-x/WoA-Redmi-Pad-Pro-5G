@@ -1,0 +1,59 @@
+;
+; ruanusbprobe.inf - ruan READ-ONLY USB state probe (xHCI/dwc3/qscratch registers, 1 s x 60 s). windows/drivers/ruanusbprobe.
+; Root-enumerated: devcon install ruanusbprobe.inf Root\RuanUsbProbe. Every device start samples 60 s into
+; HKLM\SYSTEM\CurrentControlSet\Services\ruanusbprobe\Parameters\Log. No register writes.
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = ruanusbprobe.cat
+DriverVer   = 12/05/2026,1.0.0.4
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruanusbprobe.sys = 1
+
+[Manufacturer]
+%Mfg% = Std, NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Desc% = Probe_Inst, Root\RuanUsbProbe
+
+[Probe_Inst.NT]
+CopyFiles = Probe_Files
+
+[Probe_Files]
+ruanusbprobe.sys
+
+[Probe_Inst.NT.Services]
+AddService = ruanusbprobe, 0x00000002, Probe_Svc
+
+[Probe_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ruanusbprobe.sys
+AddReg        = Probe_Svc_AddReg
+
+[Probe_Svc_AddReg]
+HKR,Parameters,,0x00000010
+
+[Probe_Inst.NT.Wdf]
+KmdfService = ruanusbprobe, Probe_Wdf
+
+[Probe_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "ruan"
+Disk = "ruanusbprobe install disk"
+Desc = "ruan USB state probe (read-only)"

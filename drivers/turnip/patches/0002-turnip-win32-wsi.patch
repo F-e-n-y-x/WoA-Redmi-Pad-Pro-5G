@@ -1,0 +1,114 @@
+From: ruan-windows <ruan@local>
+Subject: [PATCH] freedreno/vulkan: enable Win32 WSI (VK_KHR_win32_surface + VK_KHR_swapchain) on Windows
+
+When targeting Windows (-Dplatforms=windows), compile tu_wsi.cc, link
+gdi32/user32 for wsi_common_win32 CPU DIBSection/StretchBlt presentation
+(options.sw_device = true so DXGI/DComp are bypassed), and expose
+VK_KHR_win32_surface + VK_KHR_swapchain.
+---
+ src/freedreno/vulkan/meson.build |  8 ++++++++
+ src/freedreno/vulkan/tu_device.cc | 3 +++
+ src/freedreno/vulkan/tu_wsi.cc    | 14 ++++++++++++--
+ src/freedreno/vulkan/tu_wsi.h     |  3 ++-
+ 4 files changed, 25 insertions(+), 3 deletions(-)
+
+diff --git a/src/freedreno/vulkan/meson.build b/src/freedreno/vulkan/meson.build
+index cce1c33..f9f3b11 100644
+--- a/src/freedreno/vulkan/meson.build
++++ b/src/freedreno/vulkan/meson.build
+@@ -119,6 +119,14 @@ if system_has_kms_drm and not with_platform_android
+   tu_wsi = true
+ endif
+ 
++if with_platform_windows
++  tu_wsi = true
++  tu_deps += [
++    cc.find_library('gdi32'),
++    cc.find_library('user32'),
++  ]
++endif
++
+ if tu_wsi
+   libtu_files += 'tu_wsi.cc'
+ endif
+diff --git a/src/freedreno/vulkan/tu_device.cc b/src/freedreno/vulkan/tu_device.cc
+index b808d18..b50a4b2 100644
+--- a/src/freedreno/vulkan/tu_device.cc
++++ b/src/freedreno/vulkan/tu_device.cc
+@@ -172,6 +172,9 @@ static const struct vk_instance_extension_table tu_instance_extensions = {
+ #ifdef VK_USE_PLATFORM_XLIB_KHR
+    .KHR_xlib_surface                    = true,
+ #endif
++#ifdef VK_USE_PLATFORM_WIN32_KHR
++   .KHR_win32_surface                   = true,
++#endif
+ #ifdef VK_USE_PLATFORM_DISPLAY_KHR
+    .EXT_acquire_drm_display             = true,
+ #endif
+diff --git a/src/freedreno/vulkan/tu_wsi.cc b/src/freedreno/vulkan/tu_wsi.cc
+index 6385eb7..e8d77a9 100644
+--- a/src/freedreno/vulkan/tu_wsi.cc
++++ b/src/freedreno/vulkan/tu_wsi.cc
+@@ -11,7 +11,9 @@
+ #include "drm-uapi/drm_fourcc.h"
+ 
+ #include "vk_util.h"
++#ifndef _WIN32
+ #include "wsi_common_drm.h"
++#endif
+ 
+ #include "tu_device.h"
+ 
+@@ -22,6 +24,7 @@ tu_wsi_proc_addr(VkPhysicalDevice physicalDevice, const char *pName)
+    return vk_instance_get_proc_addr_unchecked(&pdevice->instance->vk, pName);
+ }
+ 
++#ifndef _WIN32
+ static bool
+ tu_wsi_can_present_on_device(VkPhysicalDevice physicalDevice, int fd)
+ {
+@@ -32,13 +35,18 @@ tu_wsi_can_present_on_device(VkPhysicalDevice physicalDevice, int fd)
+    return true;
+ #endif
+ }
++#endif
+ 
+ VkResult
+ tu_wsi_init(struct tu_physical_device *physical_device)
+ {
+    VkResult result;
+ 
++#ifdef _WIN32
++   const struct wsi_device_options options = { .sw_device = true };
++#else
+    const struct wsi_device_options options = { .sw_device = false };
++#endif
+    result = wsi_device_init(&physical_device->wsi_device,
+                             tu_physical_device_to_handle(physical_device),
+                             tu_wsi_proc_addr,
+@@ -49,9 +57,11 @@ tu_wsi_init(struct tu_physical_device *physical_device)
+    if (result != VK_SUCCESS)
+       return result;
+ 
++#ifndef _WIN32
+    physical_device->wsi_device.supports_modifiers = true;
+    physical_device->wsi_device.can_present_on_device =
+       tu_wsi_can_present_on_device;
++#endif
+ 
+    physical_device->vk.wsi_device = &physical_device->wsi_device;
+ 
+diff --git a/src/freedreno/vulkan/tu_wsi.h b/src/freedreno/vulkan/tu_wsi.h
+index 24f5080..f280e1c 100644
+--- a/src/freedreno/vulkan/tu_wsi.h
++++ b/src/freedreno/vulkan/tu_wsi.h
+@@ -16,7 +16,8 @@
+ #if defined(VK_USE_PLATFORM_WAYLAND_KHR) || \
+     defined(VK_USE_PLATFORM_XCB_KHR) || \
+     defined(VK_USE_PLATFORM_XLIB_KHR) || \
+-    defined(VK_USE_PLATFORM_DISPLAY_KHR)
++    defined(VK_USE_PLATFORM_DISPLAY_KHR) || \
++    defined(VK_USE_PLATFORM_WIN32_KHR)
+ #define TU_USE_WSI_PLATFORM
+ #endif
+ 

@@ -1,0 +1,48 @@
+; Minimal root-enumerated KMDF test driver (toolchain proof). Install: pnputil /add-driver ruanhello.inf /install
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+DriverVer   = 12/03/2026,1.0.0.0
+CatalogFile = ruanhello.cat
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruanhello.sys = 1
+
+[Manufacturer]
+%Mfg% = Std, NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Dev% = Hello_Install, Root\RuanHello
+
+[Hello_Install.NT]
+CopyFiles = @ruanhello.sys
+
+[Hello_Install.NT.Services]
+AddService = ruanhello, 0x00000002, Hello_Service
+
+[Hello_Service]
+DisplayName   = %Dev%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ruanhello.sys
+
+[Hello_Install.NT.Wdf]
+KmdfService = ruanhello, Hello_Wdf
+
+[Hello_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "ruan"
+Dev  = "Ruan KMDF hello"
+Disk = "ruanhello disk"

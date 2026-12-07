@@ -1,0 +1,71 @@
+diff -ruN -x '*.aml' -x '*.bin' -x '*.efi' -x '*.fd' -x '*.img' -x '*.orig*' -x '*.bak' -x '*.adsp*' -x Build -x '*.pyc' -x '*.o' -x '*.obj' /DATA/tank/ruan-win/uefi-ucsi/Platforms/Xiaomi/ruanPkg/Library/MemoryMapLib/MemoryMapLib.c /DATA/tank/ruan-win/uefi-gpu/Platforms/Xiaomi/ruanPkg/Library/MemoryMapLib/MemoryMapLib.c
+--- /DATA/tank/ruan-win/uefi-ucsi/Platforms/Xiaomi/ruanPkg/Library/MemoryMapLib/MemoryMapLib.c	2026-12-05 00:48:08.524272161 +0530
++++ /DATA/tank/ruan-win/uefi-gpu/Platforms/Xiaomi/ruanPkg/Library/MemoryMapLib/MemoryMapLib.c	2026-12-06 21:58:48.367950411 +0530
+@@ -15,7 +15,9 @@
+   {"CPUCP FW",          0x80B00000, 0x00100000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"Chip Info",         0x80C00000, 0x00001000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"WLAN FW",           0x82A00000, 0x00C00000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+-  {"PIL Reserved",      0x84B00000, 0x1C900000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
++  {"PIL Cam/WPSS/Vid",  0x84B00000, 0x02800000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
++  {"PIL CDSP/IPA/ZAP",  0x89400000, 0x00A20000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
++  {"PIL MPSS/ADSP",     0x8BC00000, 0x10F00000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"Display Demura",    0xA1400000, 0x02B00000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
+   {"DBI Dump",          0xA6000000, 0x00F00000, NoHob,  MMAP_IO, INITIALIZED, Conv,   UNCACHED_UNBUFFERED_XN},
+   {"Global Sync",       0xA6F00000, 0x00100000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+@@ -30,20 +32,19 @@
+   {"Sched Heap",        0xA76D9000, 0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
+   {"FV Region",         0xA7AD9000, 0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
+   {"UEFI RESV",         0xA7ED9000, 0x00127000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
+-  {"Kernel",            0xA8000000, 0x10000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+   {"Display Reserved",  0xB8000000, 0x02B00000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
+-  {"OEM VM",            0xBB000000, 0x05000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+-  {"MTE Reserved",      0xC0000000, 0x20000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+-  {"VM PIL",            0xE0000000, 0x05700000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
++  {"GPU VRAM",          0xC0000000, 0x20000000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},  // 512 MiB contiguous <4G dedicated GPU VRAM
++  {"CPUSYS VM",         0xE0600000, 0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
++  {"TrustUI VM",        0xE0B00000, 0x00100000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
++  {"TrustUI IO",        0xE55F3000, 0x0010D000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+   {"TZ STATS",          0xE8800000, 0x00100000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"TAGS",              0xE8900000, 0x00680000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"QTEE",              0xE8F80000, 0x00500000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"TZApps Front",      0xE9480000, 0x00B80000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+-  {"TZApps Reserved",   0xEA000000, 0x07400000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+-  {"XNU Payload",       0xF4000000, 0x03FFF000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
++  {"TZApps Reserved",   0xEA000000, 0x00700000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"USB UCSI Temp",     0xF7FFF000, 0x00001000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, UNCACHED_UNBUFFERED_XN},  // ruan A4: UCSI mailbox, same attrs as lisa/renoir (MEM_RES -> ACPI.sys AV 0x7E)
+   {"DXE Heap",          0xF8000000, 0x07C00000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv,   WRITE_BACK_XN},
+-  {"HYP Reserved",      0x830000000,0x10000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
++  {"HYP Reserved",      0x83FC00000,0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+ 
+   // Other Memory Regions
+   {"IMEM Base",          0x14680000, 0x0002A000, NoHob,  MMAP_IO, INITIALIZED, Conv, NS_DEVICE},
+diff -ruN -x '*.aml' -x '*.bin' -x '*.efi' -x '*.fd' -x '*.img' -x '*.orig*' -x '*.bak' -x '*.adsp*' -x Build -x '*.pyc' -x '*.o' -x '*.obj' /DATA/tank/ruan-win/uefi-ucsi/Platforms/Xiaomi/ruanPkg/ruan.fdf /DATA/tank/ruan-win/uefi-gpu/Platforms/Xiaomi/ruanPkg/ruan.fdf
+--- /DATA/tank/ruan-win/uefi-ucsi/Platforms/Xiaomi/ruanPkg/ruan.fdf	2026-12-05 00:29:28.881598827 +0530
++++ /DATA/tank/ruan-win/uefi-gpu/Platforms/Xiaomi/ruanPkg/ruan.fdf	2026-12-05 03:58:27.944875205 +0530
+@@ -93,7 +93,7 @@
+   # ACPI
+   INF MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
+   INF MdeModulePkg/Universal/Acpi/AcpiPlatformDxe/AcpiPlatformDxe.inf
+-  INF RuleOverride = ACPITABLE ruan/AcpiTablesUCSI.inf
++  INF RuleOverride = ACPITABLE ruan/AcpiTablesGPU.inf
+ 
+   # UEFI Shell
+   INF ShellPkg/Application/Shell/Shell.inf
+diff -ruN -x '*.aml' -x '*.bin' -x '*.orig*' -x '*.bak' /DATA/tank/ruan-win/uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesGPU.inf /DATA/tank/ruan-win/uefi-gpu/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesGPU.inf
+--- /DATA/tank/ruan-win/uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesGPU.inf	1970-01-01 05:30:00.000000000 +0530
++++ /DATA/tank/ruan-win/uefi-gpu/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesGPU.inf	2026-12-05 03:58:27.943159848 +0530
+@@ -0,0 +1,14 @@
++[Defines]
++  INF_VERSION                    = 0x00010005
++  BASE_NAME                      = AcpiTablesGPU
++  FILE_GUID                      = 7E374E25-8E01-4FEE-87F2-390C23C606CD
++  MODULE_TYPE                    = USER_DEFINED
++  VERSION_STRING                 = 1.0
++
++[Binaries]
++  ASL|DSDT_GPU.aml
++  ASL|APIC.aml
++  ASL|FACP.aml
++  ASL|GTDT.aml
++  ASL|PPTT.aml
++  ASL|SPCR.aml

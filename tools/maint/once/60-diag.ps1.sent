@@ -1,0 +1,16 @@
+# one-shot diagnostics for the next boot (variant H): failing devices, ACPI/PnP errors
+$o = "C:\ProgramData\ruan\status\diag-$(Get-Date -Format yyyyMMdd-HHmmss).txt"
+Start-Sleep 60
+& {
+  "uptime boot: " + (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+  "--- present devices not OK"
+  Get-PnpDevice -PresentOnly | ? Status -ne 'OK' | % { $p = (Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName DEVPKEY_Device_ProblemCode,DEVPKEY_Device_ProblemStatus -EA 0).Data; "{0} | {1} | {2} | code {3} status {4:X8}" -f $_.Status,$_.FriendlyName,$_.InstanceId,$p[0],$p[1] }
+  "--- URS/UFN/USB/UCM/touch/wlan"
+  Get-PnpDevice | ? { $_.InstanceId -match 'URS|UFN|USB|UCM|USBC|QCOM0A28|TCH|HID' -and $_.Present } | ft Status,FriendlyName,InstanceId -auto | Out-String -Width 220
+  "--- System errors/warnings this boot"
+  Get-WinEvent -FilterHashtable @{LogName='System';StartTime=(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.AddSeconds(-30)} -EA 0 | ? LevelDisplayName -in Error,Warning,Critical | select -First 40 TimeCreated,ProviderName,Id,Message | fl | Out-String -Width 220
+  "--- Kernel-PnP problems"
+  Get-WinEvent -LogName Microsoft-Windows-Kernel-PnP/Configuration -MaxEvents 80 -EA 0 | ? Id -in 411,442 | select -First 20 TimeCreated,Id,Message | fl | Out-String -Width 220
+  "--- ACPI events"
+  Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='ACPI'} -MaxEvents 10 -EA 0 | fl TimeCreated,Id,Message | Out-String -Width 220
+} *> $o

@@ -1,0 +1,109 @@
+diff --git a/Silicon/Silicium/SiliciumPkg/Drivers/SimpleFbDxe/SimpleFb.c b/Silicon/Silicium/SiliciumPkg/Drivers/SimpleFbDxe/SimpleFb.c
+index 7264cf3e..913cc596 100644
+--- a/Silicon/Silicium/SiliciumPkg/Drivers/SimpleFbDxe/SimpleFb.c
++++ b/Silicon/Silicium/SiliciumPkg/Drivers/SimpleFbDxe/SimpleFb.c
+@@ -12,6 +12,21 @@
+ // Global Variables
+ //
+ STATIC FRAME_BUFFER_CONFIGURE *FrameBufferConfiguration;
++STATIC UINTN                   FrameBufferConfigurationSize = 0;
++
++// Extra modes are windows centred in the fixed native scanout (stride stays native): the panel shows them 1:1 with a
++// black border. No scaling: after ExitBootServices Windows writes this memory directly, nothing of ours runs any more.
++STATIC CONST UINT32 mModes[][2] = { { 0, 0 }, { 1200, 1920 }, { 1000, 1600 }, { 800, 1280 } };  // { 0, 0 } = native
++STATIC EFI_PHYSICAL_ADDRESS mFbBase;
++STATIC UINT32               mFbWidth, mFbHeight, mFbBpp;
++
++STATIC
++VOID
++ModeSize (IN UINT32 ModeNumber, OUT UINT32 *Width, OUT UINT32 *Height)
++{
++  *Width  = mModes[ModeNumber][0] ? mModes[ModeNumber][0] : mFbWidth;
++  *Height = mModes[ModeNumber][1] ? mModes[ModeNumber][1] : mFbHeight;
++}
+ 
+ EFI_STATUS
+ FrameBufferQueryMode (
+@@ -22,6 +37,10 @@ FrameBufferQueryMode (
+ {
+   EFI_STATUS Status;
+ 
++  if (This == NULL || SizeOfInfo == NULL || Info == NULL || ModeNumber >= This->Mode->MaxMode) {
++    return EFI_INVALID_PARAMETER;
++  }
++
+   // Allocate Memory
+   Status = gBS->AllocatePool (EfiBootServicesData, sizeof (EFI_GRAPHICS_OUTPUT_MODE_INFORMATION), (VOID *)Info);
+   if (EFI_ERROR (Status)) {
+@@ -31,12 +50,9 @@ FrameBufferQueryMode (
+   // Pass Info Size
+   *SizeOfInfo = sizeof (EFI_GRAPHICS_OUTPUT_MODE_INFORMATION);
+ 
+-  // Pass Frame Buffer Infos
+-  (*Info)->Version              = This->Mode->Info->Version;
+-  (*Info)->HorizontalResolution = This->Mode->Info->HorizontalResolution;
+-  (*Info)->VerticalResolution   = This->Mode->Info->VerticalResolution;
+-  (*Info)->PixelFormat          = This->Mode->Info->PixelFormat;
+-  (*Info)->PixelsPerScanLine    = This->Mode->Info->PixelsPerScanLine;
++  // Pass Frame Buffer Infos (same pixel format and stride for every mode)
++  CopyMem (*Info, This->Mode->Info, sizeof (EFI_GRAPHICS_OUTPUT_MODE_INFORMATION));
++  ModeSize (ModeNumber, &(*Info)->HorizontalResolution, &(*Info)->VerticalResolution);
+ 
+   return EFI_SUCCESS;
+ }
+@@ -46,7 +62,24 @@ FrameBufferSetMode (
+   IN EFI_GRAPHICS_OUTPUT_PROTOCOL *This,
+   IN UINT32                        ModeNumber)
+ {
+-  return EFI_SUCCESS;
++  UINT32 Width, Height, Bpp = mFbBpp / 8;
++
++  if (This == NULL || ModeNumber >= This->Mode->MaxMode) {
++    return EFI_UNSUPPORTED;
++  }
++
++  ModeSize (ModeNumber, &Width, &Height);
++
++  // Black border: clear the whole native frame buffer, then point the mode at the centred window
++  ZeroMem ((VOID *)(UINTN)mFbBase, (UINTN)mFbWidth * mFbHeight * Bpp);
++  This->Mode->Mode                       = ModeNumber;
++  This->Mode->Info->HorizontalResolution = Width;
++  This->Mode->Info->VerticalResolution   = Height;
++  This->Mode->FrameBufferBase            = mFbBase + (((UINTN)(mFbHeight - Height) / 2) * mFbWidth + (mFbWidth - Width) / 2) * Bpp;
++  This->Mode->FrameBufferSize            = (UINTN)Height * mFbWidth * Bpp;  // stays inside: the window is vertically centred
++
++  // Width <= native, so the configuration buffer sized for the native mode is big enough
++  return FrameBufferBltConfigure ((VOID *)(UINTN)This->Mode->FrameBufferBase, This->Mode->Info, FrameBufferConfiguration, &FrameBufferConfigurationSize);
+ }
+ 
+ EFI_STATUS
+@@ -160,8 +193,19 @@ SetFrameBufferModeDetails (
+   // Set Info Size
+   mFrameBuffer.Mode->SizeOfInfo = sizeof (EFI_GRAPHICS_OUTPUT_MODE_INFORMATION);
+ 
++  // Remember the native frame buffer for SetMode
++  mFbBase   = BaseAddress;
++  mFbWidth  = Width;
++  mFbHeight = Height;
++  mFbBpp    = ColorDepth;
++
+   // Set Mode Infos
++  // Offer only the extra modes that fit the native panel (shared driver: other platforms are smaller); list is descending
+   mFrameBuffer.Mode->MaxMode = 1;
++  while (mFrameBuffer.Mode->MaxMode < ARRAY_SIZE (mModes) && mModes[mFrameBuffer.Mode->MaxMode][0] < Width &&
++         mModes[mFrameBuffer.Mode->MaxMode][1] < Height) {
++    mFrameBuffer.Mode->MaxMode++;
++  }
+   mFrameBuffer.Mode->Mode    = 0;
+ 
+   // Set Frame Buffer Range
+@@ -211,9 +255,6 @@ CreateFrameBufferConfig (IN EFI_PHYSICAL_ADDRESS BaseAddress)
+ {
+   EFI_STATUS Status;
+ 
+-  // Set Configuration Size
+-  STATIC UINTN FrameBufferConfigurationSize = 0;
+-
+   // Get Frame Buffer Configuration Size
+   FrameBufferBltConfigure ((VOID *)(UINTN)BaseAddress, mFrameBuffer.Mode->Info, FrameBufferConfiguration, &FrameBufferConfigurationSize);
+ 

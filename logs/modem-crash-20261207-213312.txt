@@ -1,0 +1,136 @@
+21:33:12 adb reboot bootloader
+21:33:26 fastboot after 10 s
+Sending 'boot.img' (2128 KB)                       OKAY [  0.069s]
+Booting                                            OKAY [  0.292s]
+Finished. Total time: 0.362s
+21:34:59 windows up after 60 s
+21:34:59 --- previous boot crash events + driver state
+12-07 21:22:14 1001 The computer has rebooted from a bugcheck. The bugcheck was: 0x000000a0 (0x00000000000000f0, 0x0000000000000006, 0x000000000000000d, 0xffffd0824c541080). A dump was saved in: C:\Windows\Minidump\120726-12296-01.dmp. Repo
+12-07 21:22:05 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+12-07 21:13:06 1074 The process wininit.exe (RUAN-PAD) has initiated the restart of computer RUAN-PAD on behalf of user RUAN-PAD\ruan for the following reason: No title for this reason could be found Reason Code: 0x800000ff Shutdown Type: r
+12-07 19:17:37 1001 The computer has rebooted from a bugcheck. The bugcheck was: 0x000000a0 (0x00000000000000f0, 0x0000000000000006, 0x000000000000000d, 0xffffe78a05513080). A dump was saved in: C:\Windows\Minidump\120726-12250-01.dmp. Repo
+12-07 19:17:27 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+12-07 19:10:19 1074 The process wininit.exe (RUAN-PAD) has initiated the restart of computer RUAN-PAD on behalf of user RUAN-PAD\ruan for the following reason: No title for this reason could be found Reason Code: 0x800000ff Shutdown Type: r
+12-07 18:59:01 41 The system has rebooted without cleanly shutting down first. This error could be caused if the system stopped responding, crashed, or lost power unexpectedly.
+12-07 18:52:40 1074 The process wininit.exe (RUAN-PAD) has initiated the restart of computer RUAN-PAD on behalf of user RUAN-PAD\ruan for the following reason: No title for this reason could be found Reason Code: 0x800000ff Shutdown Type: r
+minidump 120726-12296-01.dmp 12-07 21:22
+minidump 120726-12250-01.dmp 12-07 19:17
+minidump 120726-12187-01.dmp 12-07 18:29
+ipab OK 1.0.0.6
+cell OK IPAB\QCOM0AD7\3&43A47A1&0&0
+21:35:03 --- sample 0
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+qsocket = 1
+DMS (svc 0x02): NOT FOUND
+NAS (svc 0x03): NOT FOUND
+WMS (svc 0x05): NOT FOUND
+UIM (svc 0x0b): NOT FOUND
+RESULT: FAIL (no modem QMI service registered; modem not on QRTR yet)
+21:35:20 --- sample 1
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:35:35 --- sample 2
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:35:51 --- sample 3
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:36:06 --- sample 4
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+qsocket = 1
+DMS (svc 0x02): NOT FOUND
+NAS (svc 0x03): NOT FOUND
+WMS (svc 0x05): NOT FOUND
+UIM (svc 0x0b): NOT FOUND
+RESULT: FAIL (no modem QMI service registered; modem not on QRTR yet)
+21:36:22 --- sample 5
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:36:37 --- sample 6
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:36:53 --- sample 7
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:37:08 --- sample 8
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+qsocket = 1
+DMS (svc 0x02): NOT FOUND
+NAS (svc 0x03): NOT FOUND
+WMS (svc 0x05): NOT FOUND
+UIM (svc 0x0b): NOT FOUND
+RESULT: FAIL (no modem QMI service registered; modem not on QRTR yet)
+21:37:24 --- sample 9
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:37:39 --- sample 10
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:37:54 --- sample 11
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:38:10 --- sample 12
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+qsocket = 1
+DMS (svc 0x02): NOT FOUND
+NAS (svc 0x03): NOT FOUND
+WMS (svc 0x05): NOT FOUND
+UIM (svc 0x0b): NOT FOUND
+RESULT: FAIL (no modem QMI service registered; modem not on QRTR yet)
+21:38:25 --- sample 13
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:38:41 --- sample 14
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:38:56 --- sample 15
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+21:39:12 --- sample 16
+SmemOk=1 428=0x0 435(f=1)=0x107
+Glink tx(16384) tail=2536 head=0 | rx(16384) tail=0 head=1552
+Crash: 
+Crash421 (size 256): modem_ac.c:281:Access Control Error: Could not protect the region specified:Start:9f000000 End:9f800000, PID:1
+qsocket = 1
+DMS (svc 0x02): NOT FOUND
+NAS (svc 0x03): NOT FOUND
+WMS (svc 0x05): NOT FOUND
+UIM (svc 0x0b): NOT FOUND
+RESULT: FAIL (no modem QMI service registered; modem not on QRTR yet)
+21:39:27 done

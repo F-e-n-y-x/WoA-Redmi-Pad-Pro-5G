@@ -1,0 +1,28 @@
+# meson cross file: Mesa Turnip for Windows on ARM64 with llvm-mingw 20261202 (UCRT, clang 23)
+# Paths are absolute: build.sh is the only user and writes nothing here.
+[constants]
+tc = '/DATA/tank/ruan-win/buildenv/llvm-mingw-20261202/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64/bin/aarch64-w64-mingw32-'
+
+[binaries]
+c = tc + 'clang'
+cpp = tc + 'clang++'
+ar = tc + 'ar'
+strip = tc + 'strip'
+windres = tc + 'windres'
+# no target libraries from the build host
+pkg-config = 'false'
+cmake = 'false'
+
+[built-in options]
+# -static: libc++, libunwind and winpthread linked in, so the DLL imports only system DLLs
+c_link_args = ['-static']
+cpp_link_args = ['-static']
+
+[properties]
+needs_exe_wrapper = true
+
+[host_machine]
+system = 'windows'
+cpu_family = 'aarch64'
+cpu = 'armv8'
+endian = 'little'

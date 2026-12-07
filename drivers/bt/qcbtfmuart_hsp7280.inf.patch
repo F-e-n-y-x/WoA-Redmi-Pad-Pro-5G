@@ -1,0 +1,49 @@
+--- qcbtfmuart_hsp7280.inf
++++ qcbtfmuart_hsp7280.inf
+@@ -9,7 +9,7 @@
+ Class=Bluetooth
+ ClassGuid={e0cbf06c-cd8b-4647-bb8a-263b43f0f974}
+ Provider           = %QCA%
+-DriverVer = 06/12/2024,1.0.4056.4400
++DriverVer = 06/12/2024,1.0.4056.4401
+ CatalogFile.NT     = qcbtfmuart_hsp7280.cat
+ PnpLockDown        = 1
+ 
+@@ -95,7 +95,7 @@
+ HKR,Parameters,RamPsOveride,0x10001,0
+ HKR,Parameters,UART_TO_READ,0x10001,40
+ HKR,Parameters,UART_TO_WRITE,0x10001,1500
+-HKR,Parameters,BaudRate,0x10001,3200000
++HKR,Parameters,BaudRate,0x10001,115200
+ HKR,Parameters,DefaultBaudRate,0x10001,115200
+ HKR,Parameters,ExplicitRtsWakeup,0x10001,1
+ HKR,Parameters,CmdAclOutUseUnifiedQ,0x10001,0
+@@ -103,15 +103,15 @@
+ HKR,Parameters,EvtAclInGoThroughIoWorker,0x10001,0
+ HKR,Parameters,EvtInPrioritized,0x10001,1
+ HKR,Parameters,AclPassupDelay,0x10001,10
+-HKR,Parameters,RadioRtD2Enabled,0x10001,1
+-HKR,Parameters,RadioGPIOControled,0x10001,1
++HKR,Parameters,RadioRtD2Enabled,0x10001,0
++HKR,Parameters,RadioGPIOControled,0x10001,0
+ HKR,Parameters,WriteRetryEnabled,0x10001,1
+ HKR,Parameters,WlanCoexEnabled,0x10001,0
+ HKR,Parameters,FwLogToFileEnabled,0x10001,0
+ HKR,Parameters,LTECoexEnabled,0x10001,0
+-HKR,Parameters,SSREnabled,0x10001,2
++HKR,Parameters,SSREnabled,0x10001,0
+ HKR,Parameters,IsRome,0x10001,1
+-HKR,Parameters,SWInBandSleepEnabled,0x10001,1
++HKR,Parameters,SWInBandSleepEnabled,0x10001,0
+ HKR,Parameters,RomeDeepSleepEnabled,0x10001,0
+ HKR,Parameters,AFHEnabled,0x10001,1
+ HKR,Parameters,FWLogEnabled,0x10001,0
+@@ -121,7 +121,7 @@
+ HKR,Parameters,HandleOffWipower,0x10001,0
+ HKR,Parameters,DynamicSwitch,0x10001,0
+ HKR,Parameters,A2dpOffloadEnabled,0x10001,0
+-HKR,Parameters,DeepSleepPEPNotificationEnabled,0x10001,1
++HKR,Parameters,DeepSleepPEPNotificationEnabled,0x10001,0
+ 
+ [Strings]
+ QCA                = "Qualcomm Atheros Communications Inc."

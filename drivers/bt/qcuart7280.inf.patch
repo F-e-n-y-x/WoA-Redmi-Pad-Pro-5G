@@ -1,0 +1,11 @@
+--- qcuart7280.inf
++++ qcuart7280.inf
+@@ -7,7 +7,7 @@
+ Class       = Ports
+ ClassGuid   = {4D36E978-E325-11CE-BFC1-08002BE10318}
+ Provider    = %Manufacturer_Name%
+-DriverVer = 06/12/2024,1.0.4056.4400
++DriverVer = 06/12/2024,1.0.4056.4401
+ CatalogFile = qcuart7280.cat
+ 
+ [SourceDisksNames]

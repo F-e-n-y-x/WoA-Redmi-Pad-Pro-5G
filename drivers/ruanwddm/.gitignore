@@ -1,0 +1,6 @@
+out/*.obj
+out/*.lib
+out/*.exp
+out/*.bin
+out/*.fw
+out/*.mbn

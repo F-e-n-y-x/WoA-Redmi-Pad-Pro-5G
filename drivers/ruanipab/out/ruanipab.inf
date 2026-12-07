@@ -1,0 +1,56 @@
+;
+; ruanipab.inf - Clean MIT KMDF bus driver creating IPAB\QCOM0AD7 PDO for Snapdragon X62 / MBB NetAdapter
+; Binds to ACPI\RUAN0AD7 (or ROOT\RUANIPAB). M4a: control plane via QBI/qcipcrouter; M4b adds IPA v5.2 + GSI v2.11 data plane.
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = ruanipab.cat
+DriverVer   = 12/08/2026,1.0.0.10
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruanipab.sys = 1
+
+[Manufacturer]
+%Mfg% = Std, NTARM64.10.0...16299
+
+[Std.NTARM64.10.0...16299]
+%Desc% = Ipab_Inst, ACPI\RUAN0AD7
+%Desc% = Ipab_Inst, ROOT\RUANIPAB
+
+[Ipab_Inst.NT]
+CopyFiles = Ipab_Files
+
+[Ipab_Files]
+ruanipab.sys
+
+[Ipab_Inst.NT.Services]
+AddService = ruanipab, %SPSVCINST_ASSOCSERVICE%, Ipab_Svc
+
+[Ipab_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ruanipab.sys
+
+[Ipab_Inst.NT.Wdf]
+KmdfService = ruanipab, Ipab_Wdf
+
+[Ipab_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+SPSVCINST_ASSOCSERVICE = 0x00000002
+Mfg  = "ruan"
+Disk = "ruanipab install disk"
+Desc = "ruan IPAB Bus Driver (Snapdragon X62)"

@@ -1,0 +1,138 @@
+USB host for Windows (2026-12-03): RuanTest UsbHostSwitch + DSDT_USB (USB0 PNP0D10). Apply in /DATA/tank/ruan-win/uefi-ruan.
+Build the USB image by pointing ruan.dsc/ruan.fdf at ruan/AcpiTablesUSB.inf (DSDT_USB.aml = iasl DSDT_USB.asl).
+
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
+@@ -529,6 +529,58 @@
+   Print (L"RuanTest: gunyah wdt disable=%d bite300s=%d bark300s=%d ping=%d\n", Dis, Bite, Bark, Ping);
+ }
+ 
++// Qualcomm QCOM_USB_CONFIG_PROTOCOL as installed by ruan's UsbConfigDxe.efi (GUID e722b03f, template .data 0x131e8,
++// Revision 0x00010005; StartController 0x1538 / StopController 0x1580 forward (Core, Mode)). Same method as uke's UkeGunyahWdtDxe.
++typedef EFI_STATUS (EFIAPI *RUAN_USB_CTRL_FN)(VOID *This, UINT32 CoreNum, UINT32 ModeType);
++
++typedef struct {
++  UINT32              Revision;
++  VOID                *Fn[9];  // GetCoreBaseAddr .. ExitUsbLibServices
++  RUAN_USB_CTRL_FN    StartController;
++  RUAN_USB_CTRL_FN    StopController;
++} RUAN_USB_CONFIG;
++
++STATIC_ASSERT (OFFSET_OF (RUAN_USB_CONFIG, StartController) == 0x50, "UsbConfig StartController offset");
++STATIC_ASSERT (OFFSET_OF (RUAN_USB_CONFIG, StopController) == 0x58, "UsbConfig StopController offset");
++
++#define USB_HOST_MODE_XHCI  1
++#define USB_DEVICE_MODE_SS  4
++#define DWC3_GCTL           0x0A60C110  // dwc3@a600000 + 0xc110 (UsbConfigDxe uses the same 0xc110)
++
++// Host = TRUE: core 0 from device to xHCI host + GCTL PrtCapDir = host, for Windows' PNP0D10. FALSE: back to device mode.
++// Any failure only prints: Windows still boots, just without USB host.
++STATIC
++VOID
++UsbHostSwitch (IN BOOLEAN Host)
++{
++  STATIC EFI_GUID  UsbConfigGuid = { 0xe722b03f, 0xb250, 0x42ce, { 0x8e, 0xbd, 0x5b, 0xd5, 0x18, 0x12, 0xd0, 0x37 } };
++  RUAN_USB_CONFIG  *Cfg;
++  EFI_STATUS       Stop, Start;
++  UINT32           Before, After;
++
++  if (EFI_ERROR (gBS->LocateProtocol (&UsbConfigGuid, NULL, (VOID **)&Cfg)) || Cfg->Revision != 0x00010005 ||
++      Cfg->StartController == NULL || Cfg->StopController == NULL) {
++    Print (L"RuanTest: usb host: no UsbConfig protocol rev 0x10005, skipped\n");
++    return;
++  }
++
++  Stop  = Cfg->StopController (Cfg, 0, Host ? USB_DEVICE_MODE_SS : USB_HOST_MODE_XHCI);
++  Start = Cfg->StartController (Cfg, 0, Host ? USB_HOST_MODE_XHCI : USB_DEVICE_MODE_SS);
++  Print (L"RuanTest: usb %s: stop=%r start=%r\n", Host ? L"host" : L"device", Stop, Start);
++  if (!Host || EFI_ERROR (Start)) {
++    return;  // touch the dwc3 registers only when StartController said the core is up (clocked)
++  }
++
++  Before = *(volatile UINT32 *)DWC3_GCTL;
++  if (Before != 0xFFFFFFFF) {
++    *(volatile UINT32 *)DWC3_GCTL = (Before & ~(3U << 12)) | (1U << 12);
++    __asm__ volatile ("dsb sy" ::: "memory");
++  }
++
++  After = *(volatile UINT32 *)DWC3_GCTL;
++  Print (L"RuanTest: usb host: GCTL %08x -> %08x (PrtCapDir %u)\n", Before, After, (After >> 12) & 3);
++}
++
+ STATIC
+ VOID
+ RebootToFastboot (VOID)
+@@ -595,10 +647,12 @@
+ 
+   // Once winload exits boot services nothing here runs any more: a later bugcheck/watchdog reset must land in fastboot
+   MarkBootloader ();
++  UsbHostSwitch (TRUE);
+   GunyahWdtOff ();
+   Print (L"RuanTest: starting BOOTAA64.EFI from the %Lu-byte RAM image\n", mPushSize);
+   Status = gBS->StartImage (Disk, NULL, NULL);
+   Print (L"RuanTest: BOOTAA64.EFI returned %r\n", Status);
++  UsbHostSwitch (FALSE);  // device mode again for the log window
+ }
+ 
+ // Windows installed on UFS: start bootmgfw.efi from the ESP with our partition GUID (LU0 entry 22 "esp", 2026-12-03)
+@@ -636,10 +690,12 @@
+   }
+ 
+   MarkBootloader ();
++  UsbHostSwitch (TRUE);
+   GunyahWdtOff ();
+   Print (L"RuanTest: starting Windows from UFS\n");
+   Status = gBS->StartImage (Img, NULL, NULL);
+   Print (L"RuanTest: bootmgfw.efi returned %r\n", Status);
++  UsbHostSwitch (FALSE);  // device mode again for the log window
+ }
+ 
+ EFI_STATUS
+--- /dev/null
++++ b/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesUSB.inf
+@@ -0,0 +1,14 @@
++[Defines]
++  INF_VERSION                    = 0x00010005
++  BASE_NAME                      = AcpiTablesUSB
++  FILE_GUID                      = 7E374E25-8E01-4FEE-87F2-390C23C606CD
++  MODULE_TYPE                    = USER_DEFINED
++  VERSION_STRING                 = 1.0
++
++[Binaries]
++  ASL|DSDT_USB.aml
++  ASL|APIC.aml
++  ASL|FACP.aml
++  ASL|GTDT.aml
++  ASL|PPTT.aml
++  ASL|SPCR.aml
+--- a/windows/acpi/netrani/DSDT_UFS.asl
++++ b/windows/acpi/netrani/DSDT_USB.asl
+@@ -1,8 +1,9 @@
+-/* UFS test variant (2026-12-03): UFS0 present for Windows storufs (ONLY after the GPT errata fix on LU1-5), USB0 still hidden.
++/* USB host variant (2026-12-03) of DSDT_UFS: UFS0 as DSDT_UFS, USB0 PNP0D10 enabled with uke's resources (one 0x0A600000/0x100000
++ * region, GSIV 165, _CCA 0). Needs RuanTest UsbHostSwitch (UsbConfig StartController host + GCTL PrtCapDir=1) before bootmgfw.
+  * UFS resources as lisa/peridot/uke: one region 0x01D84000/0x1C000, _CID CC_010901.
+  * Netrani/SM7435 (ruan) minimal DSDT. Source: macOS/docs/hardware/private/ruan-live.dts. NOT compiled (no iasl on host).
+  * Based on Silicium-ACPI Kodiak DSDT_Minimal.asl (CPU0-7 ACPI0007), extended with UFS and XHCI. */
+-DefinitionBlock ("DSDT_UFS.aml", "DSDT", 2, "QCOMM ", "SM7435 ", 3)
++DefinitionBlock ("DSDT_USB.aml", "DSDT", 2, "QCOMM ", "SM7435 ", 3)
+ {
+     Scope (\_SB)
+     {
+@@ -40,13 +41,13 @@
+         {
+             Name (_HID, "PNP0D10")
+             Name (_UID, 0)
+-            Name (_CCA, 1)
++            Name (_CCA, 0)  // uke and Qualcomm URS0 use 0; DT says dma-coherent, so try 1 if 0 fails
+             Name (_CRS, ResourceTemplate ()
+             {
+-                Memory32Fixed (ReadWrite, 0x0A600000, 0x0000D800)
++                Memory32Fixed (ReadWrite, 0x0A600000, 0x00100000)
+                 Interrupt (ResourceConsumer, Level, ActiveHigh, Exclusive) { 165 }
+             })
+-            Method (_STA, 0, NotSerialized) { Return (0x00) }
++            Method (_STA, 0, NotSerialized) { Return (0x0F) }
+         }
+     }
+ }

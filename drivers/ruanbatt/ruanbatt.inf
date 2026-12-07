@@ -1,0 +1,56 @@
+;
+; ruanbatt.inf - Redmi Pad Pro 5G (ruan) battery: PM7250B fuel gauge + charger status over the SPMI observer (read-only),
+; plus the USB-C VBUS boost (OTG) control \\.\RuanUsbPower: the only writes, DCDC 0x40/0x52/0x53 (research/usb-dock.md §6).
+; Binds ACPI\RUAN0002 (\_SB.BAT0). Charging itself is done by the ADSP; this driver only reports it to Windows.
+; Install (test-signing on, ruantest.cer in Root + TrustedPublisher): pnputil /add-driver ruanbatt.inf /install
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = Battery
+ClassGuid   = {72631e54-78a4-11d0-bcf7-00aa00b7b32a}
+Provider    = %Mfg%
+CatalogFile = ruanbatt.cat
+DriverVer   = 12/05/2026,1.0.0.7
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruanbatt.sys = 1
+
+[Manufacturer]
+%Mfg% = Std, NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Desc% = Bt_Inst, ACPI\RUAN0002
+
+[Bt_Inst.NT]
+CopyFiles = Bt_Files
+
+[Bt_Files]
+ruanbatt.sys
+
+[Bt_Inst.NT.Services]
+AddService = ruanbatt, 0x00000002, Bt_Svc
+
+[Bt_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ruanbatt.sys
+
+[Bt_Inst.NT.Wdf]
+KmdfService = ruanbatt, Bt_Wdf
+
+[Bt_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "ruan"
+Disk = "ruanbatt install disk"
+Desc = "ruan Battery (PM7250B, SPMI)"

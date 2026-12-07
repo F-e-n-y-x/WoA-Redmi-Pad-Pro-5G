@@ -1,0 +1,233 @@
+flushed
+23:07:28 proper restart
+23:16:14 fastboot after 474 s
+Finished. Total time: 0.360s
+23:17:56 windows up after 65 s
+23:18:56 --- startup task log
+23:15:58.930 --- start
+23:16:12.703 EFS disk 5: IsOffline=False IsReadOnly=False
+23:16:13.515 IOCTL_RUAN_BOOT_MPSS ok=1 err=0
+23:18:56 --- diag
+SmemOk=1 428=0x0 435(f=1)=0x6
+Glink tx(16384) tail=10248 head=10248 | rx(16384) tail=14072 head=14072
+Crash: 
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+23:18:57 --- pdc
+== config type 0 (platform)
+[PDC List Configs] msg 0x0024 -> node 0 port 27: send rc=21
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 11 00 00 00 
+    TLV 0x11 len 26: 01 00 00 00 00 14 c0 ed 78 63 8c 08 4f 58 5f 58 88 00 34 17 e3 3c 2e e2 b3 a4 
+    TLV 0x12 len 1: 00 
+[PDC Get Selected Config] msg 0x0022 -> node 0 port 27: send rc=21
+    result: SUCCESS (status 0, error 0x0000)
+    indication:
+    TLV 0x01 len 2: 00 00 
+    TLV 0x10 len 4: 22 00 00 00 
+    TLV 0x11 len 21: 14 c0 ed 78 63 8c 08 4f 58 5f 58 88 00 34 17 e3 3c 2e e2 b3 a4 
+== config type 1 (software)
+23:18:57 --- qmi status
+qsocket = 1
+DMS (svc 0x02): node 0 port 76 inst 0x01
+NAS (svc 0x03): node 0 port 60 inst 0x01
+WMS (svc 0x05): node 0 port 63 inst 0x01
+UIM (svc 0x0b): node 0 port 64 inst 0x01
+[DMS Get Revision] msg 0x0023 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 "MPSS.DE.3.1.1.c1-00021-NETRANI_GENALL_PACK-1.79677.74  1  [Aug 12 2026 13:14:43]"
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[UIM Get Card Status] msg 0x002f -> node 0 port 64: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x11 len 3: 02 02 02 
+    TLV 0x10 len 51: ff ff ff ff ff ff ff ff 02 01 00 00 00 00 01 02 01 00 0b 00 00 10 a0 00 00 00 87 10 02 ff 49 ff
+      ff 89 03 09 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 
+    (5 TLVs hidden: may hold SIM/subscriber identifiers)
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 2: 80 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get System Info] msg 0x004d -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x2f len 4: 00 00 00 00 
+[WMS Get Routes] msg 0x0033 -> node 0 port 63: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 26: 06 00 00 00 ff 02 00 01 00 01 00 02 00 01 00 03 00 01 00 04 00 01 00 05 ff 02 
+    TLV 0x10 len 1: 00 
+RESULT: PASS (7/7 queries succeeded)
+23:18:58 --- qmi online
+qsocket = 1
+DMS (svc 0x02): node 0 port 76 inst 0x01
+NAS (svc 0x03): node 0 port 60 inst 0x01
+WMS (svc 0x05): node 0 port 63 inst 0x01
+UIM (svc 0x0b): node 0 port 64 inst 0x01
+[DMS Get Revision] msg 0x0023 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 "MPSS.DE.3.1.1.c1-00021-NETRANI_GENALL_PACK-1.79677.74  1  [Aug 12 2026 13:14:43]"
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[UIM Get Card Status] msg 0x002f -> node 0 port 64: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x11 len 3: 02 02 02 
+    TLV 0x10 len 51: ff ff ff ff ff ff ff ff 02 01 00 00 00 00 01 02 01 00 0b 00 00 10 a0 00 00 00 87 10 02 ff 49 ff
+      ff 89 03 09 00 ff 00 00 00 00 00 00 00 00 00 00 00 00 00 
+    (5 TLVs hidden: may hold SIM/subscriber identifiers)
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 2: 80 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get System Info] msg 0x004d -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x2f len 4: 00 00 00 00 
+[WMS Get Routes] msg 0x0033 -> node 0 port 63: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 26: 06 00 00 00 ff 02 00 01 00 01 00 02 00 01 00 03 00 01 00 04 00 01 00 05 ff 02 
+    TLV 0x10 len 1: 00 
+[DMS Set Operating Mode ONLINE] msg 0x002e -> node 0 port 76: send rc=11
+    result: FAILURE (status 1, error 0x003c)
+--- t+5 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+10 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+15 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+20 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+25 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+30 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+35 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+40 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+45 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+50 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+55 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+--- t+60 s
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get Signal Info] msg 0x004f -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+RESULT: PARTIAL (7/8 queries succeeded)
+23:19:58 done

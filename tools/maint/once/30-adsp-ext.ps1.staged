@@ -1,0 +1,6 @@
+# ADSP stage 1 (research/adsp-stage1.md): stage the edited qcsubsys_ext_adsp7280 (.4401, UEFI-loaded, restart off) in the
+# driver store BEFORE any boot with the ADSP ACPI node. Staged only (no /install): no device binds it on uefi-pclink.img.
+# Activate: rename to 30-adsp-ext.ps1, then a maint push.
+$inf = 'C:\ProgramData\ruan\adspext\qcsubsys_ext_adsp7280.inf'
+if (Test-Path $inf) { pnputil /add-driver $inf }
+pnputil /enum-drivers | Select-String -Context 1,5 'qcsubsys_ext_adsp7280.inf' | Select-String 'Published|Version'

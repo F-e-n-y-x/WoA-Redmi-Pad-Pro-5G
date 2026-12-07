@@ -1,0 +1,259 @@
+diff --git a/include/drm-uapi/drm.h b/include/drm-uapi/drm.h
+index ceb0f9e..dffa143 100644
+--- a/include/drm-uapi/drm.h
++++ b/include/drm-uapi/drm.h
+@@ -47,7 +47,7 @@ typedef unsigned int drm_handle_t;
+ #include <sys/types.h>
+ #if defined(__GNU__)
+ #include <sys/ioctl.h>
+-#else
++#elif !defined(_WIN32)
+ #include <sys/ioccom.h>
+ #endif
+ typedef int8_t   __s8;
+diff --git a/meson.options b/meson.options
+index f3b9e88..8a98b7e 100644
+--- a/meson.options
++++ b/meson.options
+@@ -208,7 +208,7 @@ option(
+   'freedreno-kmds',
+   type : 'array',
+   value : ['msm'],
+-  choices : ['msm', 'kgsl', 'virtio', 'wsl'],
++  choices : ['msm', 'kgsl', 'virtio', 'wsl', 'wddm'],
+   description : 'List of kernel-mode drivers to enable for freedreno ' +
+                 'gallium and vulkan driver',
+ )
+diff --git a/src/freedreno/ir3/ir3_lexer.l b/src/freedreno/ir3/ir3_lexer.l
+index edfcce0..12230af 100644
+--- a/src/freedreno/ir3/ir3_lexer.l
++++ b/src/freedreno/ir3/ir3_lexer.l
+@@ -34,6 +34,11 @@ extern YYSTYPE ir3_yylval;
+ extern void *ir3_parser_dead_ctx;
+ extern char *current_line;
+ 
++#ifdef _WIN32
++/* mingw has no getline: fgets streams a long line in input_buffer_len pieces, which yy_input copies out the same way */
++#define getline(lineptr, n, stream) (fgets(*(lineptr), (int)*(n), stream) ? (ssize_t)strlen(*(lineptr)) : -1)
++#endif
++
+ const char *input_buffer = NULL;
+ size_t input_buffer_len = 256;
+ 
+diff --git a/src/freedreno/perfcntrs/freedreno_dt.c b/src/freedreno/perfcntrs/freedreno_dt.c
+index 7a5c162..a40f624 100644
+--- a/src/freedreno/perfcntrs/freedreno_dt.c
++++ b/src/freedreno/perfcntrs/freedreno_dt.c
+@@ -4,6 +4,12 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#ifdef _WIN32
++#include "freedreno_dt.h"
++#include <stddef.h>
++bool fd_dt_find_freqs(uint32_t *min_freq, uint32_t *max_freq) { (void)min_freq; (void)max_freq; return false; }
++void *fd_dt_find_io(void) { return NULL; }
++#else
+ #include <fcntl.h>
+ #include <ftw.h>
+ #include <inttypes.h>
+@@ -237,3 +243,4 @@ fd_dt_find_io(void)
+ 
+    return io;
+ }
++#endif /* _WIN32 */
+diff --git a/src/freedreno/vulkan/meson.build b/src/freedreno/vulkan/meson.build
+index 2b5eafe..cce1c33 100644
+--- a/src/freedreno/vulkan/meson.build
++++ b/src/freedreno/vulkan/meson.build
+@@ -132,6 +132,12 @@ if freedreno_kmds.contains('kgsl')
+   libtu_files += files('tu_knl_kgsl.cc')
+ endif
+ 
++if freedreno_kmds.contains('wddm')
++  # Windows: msm ioctls over D3DKMTEscape to the ruanwddm KMD (windows/drivers/turnip)
++  tu_flags += '-DTU_HAS_WDDM'
++  libtu_files += files('tu_knl_wddm.cc')
++endif
++
+ if freedreno_kmds.contains('msm')
+   tu_flags += '-DTU_HAS_MSM'
+   libtu_files += files('tu_knl_drm_msm.cc', 'tu_knl_drm.cc')
+@@ -202,6 +208,8 @@ endif
+ libvulkan_freedreno = shared_library(
+   'vulkan_freedreno',
+   [libtu_files, tu_drirc, tu_entrypoints, tu_tracepoints, freedreno_xml_header_files, sha1_h, u_format_pack_h, bvh_spv],
++  vs_module_defs : vulkan_api_def,
++  name_prefix : host_machine.system() == 'windows' ? '' : [],
+   include_directories : libtu_includes,
+   link_with : [
+     libfreedreno_ir3,
+diff --git a/src/freedreno/vulkan/tu_cs_breadcrumbs.cc b/src/freedreno/vulkan/tu_cs_breadcrumbs.cc
+index 584583e..9aa492e 100644
+--- a/src/freedreno/vulkan/tu_cs_breadcrumbs.cc
++++ b/src/freedreno/vulkan/tu_cs_breadcrumbs.cc
+@@ -3,10 +3,12 @@
+  * SPDX-License-Identifier: MIT
+  */
+ 
++#ifndef _WIN32
+ #include <arpa/inet.h>
+ #include <netinet/in.h>
+-#include <pthread.h>
+ #include <sys/socket.h>
++#endif
++#include <pthread.h>
+ 
+ #include "tu_cs.h"
+ #include "tu_device.h"
+@@ -42,6 +44,10 @@ struct breadcrumbs_context
+ static void *
+ sync_gpu_with_cpu(void *_job)
+ {
++#ifdef _WIN32
++   (void)_job;
++   return NULL;
++#else
+    struct breadcrumbs_context *ctx = static_cast<struct breadcrumbs_context *>(_job);
+    struct tu6_global *global = ctx->device->global_bo_map;
+    uint32_t last_breadcrumb = 0;
+@@ -95,6 +101,7 @@ fail:
+    close(s);
+ 
+    return NULL;
++#endif
+ }
+ 
+ /* Same as tu_cs_emit_pkt7 but without instrumentation */
+@@ -109,7 +116,7 @@ void
+ tu_breadcrumbs_init(struct tu_device *device)
+ {
+    const char *breadcrumbs_opt = NULL;
+-#if TU_BREADCRUMBS_ENABLED
++#if TU_BREADCRUMBS_ENABLED && !defined(_WIN32)
+    breadcrumbs_opt = os_get_option("TU_BREADCRUMBS");
+ #endif
+ 
+@@ -149,7 +156,9 @@ tu_breadcrumbs_finish(struct tu_device *device)
+       return;
+ 
+    ctx->thread_stop = true;
++#ifndef _WIN32   /* never started on Windows (init returns early) */
+    pthread_join(ctx->breadcrumbs_thread, NULL);
++#endif
+ 
+    free(ctx);
+ }
+diff --git a/src/freedreno/vulkan/tu_device.cc b/src/freedreno/vulkan/tu_device.cc
+index 72fc63a..b808d18 100644
+--- a/src/freedreno/vulkan/tu_device.cc
++++ b/src/freedreno/vulkan/tu_device.cc
+@@ -1844,8 +1844,12 @@ tu_physical_device_init(struct tu_physical_device *device,
+    /* kgsl leaves local_major/minor zeroed, which is fine as it only ever
+     * exposes a single device.
+     */
++#ifdef _WIN32
++   device->memory_budget = vk_memory_budget_acquire(0);   /* one adapter, no dev_t */
++#else
+    device->memory_budget = vk_memory_budget_acquire(
+       makedev(device->local_major, device->local_minor));
++#endif
+    if (!device->memory_budget) {
+       result = vk_startup_errorf(instance, VK_ERROR_OUT_OF_HOST_MEMORY,
+                                  "memory budget alloc fail");
+@@ -1951,7 +1955,8 @@ tu_physical_device_finish(struct tu_physical_device *device)
+    tu_wsi_finish(device);
+ #endif
+ 
+-   close(device->local_fd);
++   if (device->local_fd != -1)   /* -1 on wddm/Windows: UCRT close(-1) is a fatal invalid-parameter error */
++      close(device->local_fd);
+    if (device->master_fd != -1)
+       close(device->master_fd);
+ 
+diff --git a/src/freedreno/vulkan/tu_knl.cc b/src/freedreno/vulkan/tu_knl.cc
+index e2b0a14..c503fa7 100644
+--- a/src/freedreno/vulkan/tu_knl.cc
++++ b/src/freedreno/vulkan/tu_knl.cc
+@@ -16,7 +16,9 @@
+ #include <sys/sysmacros.h>
+ #endif
+ 
++#ifndef _WIN32
+ #include <sys/mman.h>
++#endif
+ 
+ #ifdef HAVE_LIBDRM
+ #include <xf86drmMode.h>
+@@ -157,6 +159,11 @@ tu_bo_unmap(struct tu_device *dev, struct tu_bo *bo, bool reserve)
+ 
+    TU_RMV(bo_unmap, dev, bo);
+ 
++#ifdef _WIN32
++   /* the wddm backend maps BOs with never_unmap set and drops the mapping in bo_finish (MUNMAP escape) */
++   (void)reserve;
++   return vk_errorf(dev, VK_ERROR_MEMORY_MAP_FAILED, "unmap not supported on wddm");
++#else
+    if (reserve) {
+       void *map = mmap(bo->map, bo->size, PROT_NONE,
+                  MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+@@ -170,6 +177,7 @@ tu_bo_unmap(struct tu_device *dev, struct tu_bo *bo, bool reserve)
+    bo->map = NULL;
+ 
+    return VK_SUCCESS;
++#endif
+ }
+ 
+ void
+@@ -364,7 +372,9 @@ tu_queue_submit(struct tu_queue *queue, void *submit,
+ VkResult
+ tu_enumerate_devices(struct vk_instance *vk_instance)
+ {
+-#ifdef TU_HAS_KGSL
++#ifdef TU_HAS_WDDM
++   return tu_knl_wddm_load(container_of(vk_instance, struct tu_instance, vk));
++#elif defined(TU_HAS_KGSL)
+    struct tu_instance *instance =
+       container_of(vk_instance, struct tu_instance, vk);
+ 
+@@ -403,6 +413,9 @@ tu_physical_device_try_create(struct vk_instance *vk_instance,
+                               struct _drmDevice *drm_device,
+                               struct vk_physical_device **out)
+ {
++#ifdef _WIN32
++   return VK_ERROR_INCOMPATIBLE_DRIVER;   /* no DRM devices: tu_enumerate_devices (wddm) */
++#else
+    struct tu_instance *instance =
+       container_of(vk_instance, struct tu_instance, vk);
+ 
+@@ -525,4 +538,5 @@ out:
+    drmFreeVersion(version);
+ 
+    return result;
++#endif
+ }
+diff --git a/src/freedreno/vulkan/tu_knl.h b/src/freedreno/vulkan/tu_knl.h
+index 044a3a9..258a2c1 100644
+--- a/src/freedreno/vulkan/tu_knl.h
++++ b/src/freedreno/vulkan/tu_knl.h
+@@ -279,6 +279,7 @@ void tu_sparse_vma_finish(struct tu_device *device,
+                           struct tu_sparse_vma *vma);
+ 
+ VkResult tu_knl_kgsl_load(struct tu_instance *instance, int fd);
++VkResult tu_knl_wddm_load(struct tu_instance *instance);
+ 
+ struct _drmVersion;
+ VkResult tu_knl_drm_msm_load(struct tu_instance *instance,
+diff --git a/src/util/meson.build b/src/util/meson.build
+index c028cbc..660356a 100644
+--- a/src/util/meson.build
++++ b/src/util/meson.build
+@@ -188,7 +188,7 @@ files_mesa_util = files(
+ 
+ libmesa_util_links = []
+ 
+-if host_machine.cpu_family() == 'aarch64' and cc.get_id() != 'msvc'
++if host_machine.cpu_family() == 'aarch64' and cc.get_id() != 'msvc' and host_machine.system() != 'windows'
+   files_mesa_util += files('cache_ops_aarch64.c')
+ elif host_machine.cpu_family() in ['x86', 'x86_64'] and cc.get_id() != 'msvc'
+   libmesa_util_clflush = static_library(

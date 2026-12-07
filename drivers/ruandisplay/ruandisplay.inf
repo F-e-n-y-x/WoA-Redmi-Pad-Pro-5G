@@ -1,0 +1,59 @@
+;
+; ruandisplay.inf: display-only WDDM driver (Microsoft KMDOD sample, MS-PL) for Redmi Pad Pro 5G (ruan) on the UEFI GOP
+; framebuffer, with the Windows brightness interface (-> ruanbacklight). windows/research/brightness-native.md.
+; Root\RuanDisplay: devcon-created root device, BasicDisplay must be disabled by hand (ConfigFlags=1).
+; ACPI\RUAN0005: DSDT device, POST adapter (real GOP info, internal panel).
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = Display
+ClassGUID   = {4d36e968-e325-11ce-bfc1-08002be10318}
+Provider    = %ProviderString%
+DriverVer   = 12/03/2026,1.0.0.2
+CatalogFile = ruandisplay.cat
+PnpLockdown = 1
+
+[DestinationDirs]
+RuanDisplay.Files = 12
+
+[SourceDisksNames]
+1 = %DiskName%
+
+[SourceDisksFiles]
+ruandisplay.sys = 1
+
+[Manufacturer]
+%ManufacturerName% = Ruan, NTarm64.10.0...16299
+
+[Ruan.NTarm64.10.0...16299]
+%DeviceName% = RuanDisplay_Inst, ACPI\RUAN0005
+%DeviceName% = RuanDisplay_Inst, Root\RuanDisplay
+
+[RuanDisplay_Inst]
+FeatureScore = F9
+CopyFiles = RuanDisplay.Files
+
+[RuanDisplay.Files]
+ruandisplay.sys
+
+[RuanDisplay_Inst.Services]
+AddService = RuanDisplay, 0x00000002, RuanDisplay_Service, RuanDisplay_EventLog
+
+[RuanDisplay_Service]
+ServiceType   = 1               ; SERVICE_KERNEL_DRIVER
+StartType     = 3               ; SERVICE_DEMAND_START
+ErrorControl  = 0               ; SERVICE_ERROR_IGNORE
+ServiceBinary = %12%\ruandisplay.sys
+
+[RuanDisplay_EventLog]
+AddReg = RuanDisplay_EventLog.AddReg
+
+[RuanDisplay_EventLog.AddReg]
+HKR,,EventMessageFile,0x00020000,"%%SystemRoot%%\System32\IoLogMsg.dll"
+HKR,,TypesSupported,0x00010001,7
+
+[Strings]
+ProviderString   = "ruan"
+ManufacturerName = "ruan"
+DiskName         = "ruandisplay"
+DeviceName       = "ruan Display (Redmi Pad Pro 5G)"

@@ -1,0 +1,95 @@
+qsocket = 1
+DMS (svc 0x02): node 0 port 76 inst 0x01
+NAS (svc 0x03): node 0 port 60 inst 0x01
+WMS (svc 0x05): node 0 port 64 inst 0x01
+UIM (svc 0x0b): node 0 port 63 inst 0x01
+[DMS Get Revision] msg 0x0023 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 "MPSS.DE.3.1.1.c1-00021-NETRANI_GENALL_PACK-1.79677.74  1  [Aug 12 2026 13:14:43]"
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 03 
+[UIM Get Card Status] msg 0x002f -> node 0 port 63: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x11 len 2: 01 02 
+    TLV 0x10 len 45: 00 00 ff ff ff ff ff ff 01 01 00 00 00 00 01 02 07 02 0b 00 00 10 a0 00 00 00 87 10 02 ff 49 ff
+      ff 89 03 09 00 ff 00 03 03 0a 01 03 0a 
+    (5 TLVs hidden: may hold SIM/subscriber identifiers)
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 2: 80 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 00 02 02 00 01 00 
+    TLV 0x11 len 1: 00 
+    TLV 0x21 len 5: 00 00 00 00 00 
+[NAS Get System Info] msg 0x004d -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x2f len 4: 00 00 00 00 
+[WMS Get Routes] msg 0x0033 -> node 0 port 64: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 26: 06 00 00 00 ff 02 00 01 00 01 00 02 00 01 00 03 00 01 00 04 00 01 00 05 ff 02 
+    TLV 0x10 len 1: 00 
+[DMS Get Capabilities] msg 0x0020 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 11: 00 00 00 00 00 00 00 00 04 02 00 
+    TLV 0x10 len 4: 04 00 00 00 
+    TLV 0x11 len 8: 03 00 00 00 00 00 00 00 
+    TLV 0x12 len 8: 00 00 00 00 00 00 00 00 
+    TLV 0x13 len 12: 01 01 01 01 00 00 00 00 00 00 00 00 
+    TLV 0x14 len 2: 01 01 
+    TLV 0x15 len 9: 01 00 00 00 00 00 00 00 00 
+    TLV 0x16 len 6: 01 01 00 00 00 00 
+    TLV 0x17 len 5: 01 00 00 00 00 
+    TLV 0x18 len 1: 01 
+    TLV 0x19 len 9: 01 00 00 00 00 00 00 00 00 
+    TLV 0x1a len 13: 01 01 01 01 00 00 00 00 00 00 00 00 00 
+    TLV 0x1b len 2: ff ff 
+    TLV 0x1c len 6: 01 01 00 00 00 00 
+    TLV 0x1d len 1: 01 
+    TLV 0x1e len 29: 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 
+    TLV 0x1f len 4: 01 00 00 00 
+[DMS Get Band Capabilities] msg 0x0045 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 8: 00 00 00 00 00 00 00 00 
+    TLV 0x10 len 8: 00 00 00 00 00 00 00 00 
+    TLV 0x11 len 8: 00 00 00 00 00 00 00 00 
+[DMS Get Power State] msg 0x0026 -> node 0 port 76: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 2: 01 00 
+[NAS Get RF Band Information] msg 0x0031 -> node 0 port 60: send rc=7
+    result: FAILURE (status 1, error 0x004a)
+    TLV 0x01 len 1: 00 
+[NAS Get System Selection Preference] msg 0x0034 -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x10 len 1: 00 
+    TLV 0x11 len 2: 50 00 
+    TLV 0x12 len 8: ff ff ff ff ff ff ff 7f 
+    TLV 0x14 len 2: ff 00 
+    TLV 0x15 len 8: ff 3f df ff ff e7 11 00 
+    TLV 0x16 len 1: 00 
+    TLV 0x18 len 4: 02 00 00 00 
+    TLV 0x19 len 4: 00 00 00 00 
+    TLV 0x1a len 8: 3f 00 00 00 00 00 00 00 
+    TLV 0x1c len 8: 07 01 04 05 02 08 09 0c 
+    TLV 0x1d len 4: 00 00 00 00 
+    TLV 0x1f len 4: 01 00 00 00 
+    TLV 0x20 len 4: 03 00 00 00 
+    TLV 0x22 len 2: 00 00 
+    TLV 0x23 len 32: ff 3f df ff ff e7 11 00 6e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 4a
+      
+    TLV 0x2b len 4: 00 00 00 00 
+    TLV 0x2c len 64: d7 38 0a 3b e2 a1 16 00 63 fe 3f 3c 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+      1f 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+      
+    TLV 0x2d len 64: d7 38 0a 3b e2 a1 16 00 63 fe 3f 3c 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+      1f 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+      
+    TLV 0x2e len 64: d7 38 0a 3b e2 a1 16 00 63 fe 3f 3c 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+      1f 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+      
+    TLV 0x2f len 4: 00 00 00 00 
+[NAS Get Technology Preference] msg 0x002b -> node 0 port 60: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 3: 22 00 00 
+RESULT: PARTIAL (12/13 queries succeeded)

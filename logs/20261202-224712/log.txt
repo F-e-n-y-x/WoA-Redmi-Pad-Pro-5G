@@ -1,0 +1,16 @@
+
+===== RuanTest: Shell.efi -nomap -noversion -exit acpiview -l =====
+
+Installed Table(s):
+	   1. RSDP
+	   2. XSDT
+	   3. FACP
+	   4. DSDT
+	   5. APIC
+	   6. GTDT
+	   7. IORT
+	   8. PPTT
+	   9. SPCR
+	  10. BGRT
+
+===== RuanTest: exit Success =====

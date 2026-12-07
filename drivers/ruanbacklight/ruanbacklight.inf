@@ -1,0 +1,61 @@
+;
+; ruanbacklight.inf - Redmi Pad Pro 5G (ruan) panel brightness: two Silergy SY7758 at I2C 0x2E on QUP0 SE1 + SE4 (GENI, polled FIFO I2C; SE4 mirrors SE1).
+; Binds ACPI\RUAN0004 (\_SB.BKL0). Interface: \\.\RuanBacklight, IOCTL get/set percent (see ruanbacklight.c); SYSTEM + Administrators only.
+; Install (test-signing on, ruantest.cer in Root + TrustedPublisher): pnputil /add-driver ruanbacklight.inf /install
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = ruanbacklight.cat
+DriverVer   = 12/05/2026,1.0.0.4
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruanbacklight.sys = 1
+
+[Manufacturer]
+%Mfg% = Std, NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Desc% = Bl_Inst, ACPI\RUAN0004
+
+[Bl_Inst.NT]
+CopyFiles = Bl_Files
+
+[Bl_Files]
+ruanbacklight.sys
+
+[Bl_Inst.NT.HW]
+AddReg = Bl_HW_AddReg
+
+[Bl_HW_AddReg]
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)"
+
+[Bl_Inst.NT.Services]
+AddService = ruanbacklight, 0x00000002, Bl_Svc
+
+[Bl_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ruanbacklight.sys
+
+[Bl_Inst.NT.Wdf]
+KmdfService = ruanbacklight, Bl_Wdf
+
+[Bl_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "ruan"
+Disk = "ruanbacklight install disk"
+Desc = "ruan Backlight (SY7758, I2C)"

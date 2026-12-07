@@ -1,0 +1,10 @@
+[   0.0s] LU1: GPT matches backup; writing LBAs [3070, 3071, 1]
+[   0.0s] LU1: read-back OK
+[   0.0s] LU2: GPT matches backup; writing LBAs [3070, 3071, 1]
+[   0.0s] LU2: read-back OK
+[   0.0s] LU3: GPT matches backup; writing LBAs [8190, 8191, 1]
+[   0.0s] LU3: read-back OK
+[   0.0s] LU4: GPT matches backup; writing LBAs [720892, 720893, 720894, 720895, 1]
+[   0.1s] LU4: read-back OK
+[   0.1s] LU5: GPT matches backup; writing LBAs [8190, 8191, 1]
+[   0.1s] LU5: read-back OK

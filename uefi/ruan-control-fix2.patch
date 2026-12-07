@@ -1,0 +1,115 @@
+Ruan Control fix2 (2026-12-03): USB host hang fix (TPL_NOTIFY over switch/diag/hold, switch last before StartImage) + all-port diag. On top of ruan-control-menu.patch.
+--- a/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
++++ b/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
+@@ -570,7 +570,43 @@
+ #define DWC3_GSTS           0x0A60C118  // offsets: Linux drivers/usb/dwc3/core.h
+ #define DWC3_GUSB2PHYCFG    0x0A60C200
+ #define DWC3_DCTL           0x0A60C704
+-#define XHCI_BASE           0x0A600000  // CAPLENGTH in the low byte; PORTSC1 = base + CAPLENGTH + 0x400
++#define XHCI_BASE           0x0A600000  // xHCI capability registers (CAPLENGTH in the low byte)
++#define RD(a)               (*(volatile UINT32 *)(UINTN)(a))
++
++// Every root port + the xHCI Supported Protocol caps (which ports are USB2/USB3). xHCI 1.1: HCSPARAMS1 0x04 (MaxPorts 31:24),
++// HCCPARAMS1 0x10 (xECP 31:16, dwords), PORTSCn = op base + 0x400 + 0x10 * (n - 1). Reads only.
++STATIC
++VOID
++UsbDiag (IN CONST CHAR16 *When)
++{
++  UINT32 CapLen = RD (XHCI_BASE) & 0xFF, MaxPorts = RD (XHCI_BASE + 0x04) >> 24, Ecp = (RD (XHCI_BASE + 0x10) >> 16) * 4, Phy, P;
++
++  Phy = RD (DWC3_GUSB2PHYCFG);
++  Print (L"RuanTest: usb diag %s: CAPLENGTH 0x%02x MaxPorts %u GUSB2PHYCFG %08x (SUSPHY %u) DCTL %08x GSTS %08x\n", When, CapLen,
++         MaxPorts, Phy, (Phy >> 6) & 1, RD (DWC3_DCTL), RD (DWC3_GSTS));
++  if (CapLen < 0x20 || CapLen > 0x80) {
++    CapLen = 0x20;  // shortcut: a nonsense CAPLENGTH falls back to the dwc3 value 0x20
++  }
++
++  for (UINT32 n = 1; n <= MaxPorts && n <= 8; n++) {
++    P = RD (XHCI_BASE + CapLen + 0x400 + 0x10 * (n - 1));
++    Print (L"RuanTest: usb diag %s: PORTSC%u %08x (CCS %u PED %u PLS %u PP %u speed %u)\n", When, n, P, P & 1, (P >> 1) & 1,
++           (P >> 5) & 0xF, (P >> 9) & 1, (P >> 10) & 0xF);
++  }
++
++  // Supported Protocol caps (ID 2): USB major rev, first port, port count. The cap list stays inside the 1 MiB dwc3 window.
++  for (UINT32 i = 0; Ecp != 0 && Ecp < 0x10000 && i < 16; i++) {
++    UINT32 D0 = RD (XHCI_BASE + Ecp);
++
++    if ((D0 & 0xFF) == 2) {
++      UINT32 D2 = RD (XHCI_BASE + Ecp + 8);
++      Print (L"RuanTest: usb diag %s: protocol USB%u.%u ports %u-%u\n", When, D0 >> 24, (D0 >> 16) & 0xFF, D2 & 0xFF,
++             (D2 & 0xFF) + ((D2 >> 8) & 0xFF) - 1);
++    }
++
++    Ecp = ((D0 >> 8) & 0xFF) ? Ecp + ((D0 >> 8) & 0xFF) * 4 : 0;
++  }
++}
+ 
+ // Host = TRUE: core 0 from device to xHCI host + GCTL PrtCapDir = host, for Windows' PNP0D10. FALSE: back to device mode.
+ // Any failure only prints: Windows still boots, just without USB host. Returns TRUE if a switch was attempted (undo it later).
+@@ -581,7 +617,8 @@
+   STATIC EFI_GUID  UsbConfigGuid = { 0xe722b03f, 0xb250, 0x42ce, { 0x8e, 0xbd, 0x5b, 0xd5, 0x18, 0x12, 0xd0, 0x37 } };
+   RUAN_USB_CONFIG  *Cfg;
+   EFI_STATUS       Stop, Start;
+-  UINT32           Before, After, CapLen, Portsc, Phy;
++  UINT32           Before, After;
++  EFI_TPL          Old;
+ 
+   UsbInitOnce ();
+   if (EFI_ERROR (gBS->LocateProtocol (&UsbConfigGuid, NULL, (VOID **)&Cfg)) || Cfg->Revision != 0x00010005 ||
+@@ -597,6 +634,10 @@
+     return TRUE;  // touch the dwc3 registers only when StartController said the core is up (clocked)
+   }
+ 
++  // uefi-ctl.img hung in the 7 s hold after the diag, with boot-services timer callbacks live against the host-mode core.
++  // At TPL_NOTIFY none of them (USB device stack, keypad) runs until bootmgfw starts. No ConnectController after the switch,
++  // so no UEFI USB host driver is ever bound to the controller.
++  Old    = gBS->RaiseTPL (TPL_NOTIFY);
+   Before = *(volatile UINT32 *)DWC3_GCTL;
+   if (Before != 0xFFFFFFFF) {
+     *(volatile UINT32 *)DWC3_GCTL = (Before & ~(3U << 12)) | (1U << 12);
+@@ -606,16 +647,13 @@
+   After = *(volatile UINT32 *)DWC3_GCTL;
+   Print (L"RuanTest: usb host: GCTL %08x -> %08x (PrtCapDir %u)\n", Before, After, (After >> 12) & 3);
+ 
+-  // Diagnostics (windows/research/usb-diagnosis.md): does the port see the hub before Windows? All reads, no writes.
+-  gBS->Stall (2000000);
+-  CapLen = *(volatile UINT32 *)XHCI_BASE & 0xFF;
+-  Portsc = *(volatile UINT32 *)(UINTN)(XHCI_BASE + ((CapLen >= 0x20 && CapLen <= 0x80) ? CapLen : 0x20) + 0x400);
+-  Phy    = *(volatile UINT32 *)DWC3_GUSB2PHYCFG;
+-  Print (L"RuanTest: usb diag: CAPLENGTH 0x%02x PORTSC1 %08x (CCS %u PED %u PLS %u PP %u speed %u)\n", CapLen, Portsc, Portsc & 1,
+-         (Portsc >> 1) & 1, (Portsc >> 5) & 0xF, (Portsc >> 9) & 1, (Portsc >> 10) & 0xF);
+-  Print (L"RuanTest: usb diag: GUSB2PHYCFG %08x (SUSPHY %u) DCTL %08x GSTS %08x\n", Phy, (Phy >> 6) & 1,
+-         *(volatile UINT32 *)DWC3_DCTL, *(volatile UINT32 *)DWC3_GSTS);
+-  gBS->Stall (5000000);  // camera: bootmgfw clears the panel, and host mode has no USB log
++  // Diagnostics (windows/research/usb-diagnosis.md): read-only, right after the switch and 3 s later (powered hub plugged in first).
++  UsbDiag (L"t+0");
++  gBS->Stall (3000000);
++  UsbDiag (L"t+3s");
++  gBS->Stall (3000000);  // camera: bootmgfw clears the panel, and host mode has no USB log
++  Print (L"RuanTest: usb host: hold done\n");  // missing on the panel = hang in the switch/diag/hold
++  gBS->RestoreTPL (Old);
+   return TRUE;
+ }
+ 
+@@ -630,7 +668,6 @@
+ #define SE3          0x00A8C000UL
+ #define TLMM_CTL(n)  (0x0F100000UL + 0x1000UL * (n))
+ #define TLMM_IO(n)   (TLMM_CTL (n) + 4)
+-#define RD(a)        (*(volatile UINT32 *)(UINTN)(a))
+ #define WR(a, v)     (*(volatile UINT32 *)(UINTN)(a) = (v))
+ 
+ #define GENI_FORCE_DEFAULT_REG   0x020
+@@ -921,11 +958,11 @@
+     Print (L"RuanTest: no bootloader mark (fastboot_on_reset=0): a reset boots normally\n");
+   }
+ 
++  GunyahWdtOff ();
+   if (mUsbHost) {
+-    HostOn = UsbHostSwitch (TRUE);
++    HostOn = UsbHostSwitch (TRUE);  // last step before StartImage, as in uefi-usb.img (which booted)
+   }
+ 
+-  GunyahWdtOff ();
+   return HostOn;
+ }
+ 

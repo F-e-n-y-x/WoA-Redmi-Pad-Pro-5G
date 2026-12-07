@@ -1,0 +1,66 @@
+;
+; ruanbuttons.inf - Redmi Pad Pro 5G (ruan) power / volume keys: PMK8350 PON + PM6450 GPIO1 read over the SPMI observer (read-only).
+; Stack: ACPI\RUAN0003 PDO -> ruanbuttons (lower filter, does the work) -> mshidkmdf (HID shim) -> hidclass
+; HID: Consumer Volume Up/Down + System Power Down, handled by Windows' inbox consumer/system-control HID clients.
+; Install (test-signing on, ruantest.cer in Root + TrustedPublisher): pnputil /add-driver ruanbuttons.inf /install
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = HIDClass
+ClassGuid   = {745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+Provider    = %Mfg%
+CatalogFile = ruanbuttons.cat
+DriverVer   = 12/05/2026,1.0.0.9
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruanbuttons.sys = 1
+
+[Manufacturer]
+%Mfg% = Std, NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Desc% = Bn_Inst, ACPI\RUAN0003
+
+[Bn_Inst.NT]
+Include   = MsHidKmdf.inf
+Needs     = MsHidKmdf.NT
+CopyFiles = Bn_Files
+
+[Bn_Files]
+ruanbuttons.sys
+
+[Bn_Inst.NT.HW]
+AddReg = Bn_HW_AddReg
+
+[Bn_HW_AddReg]
+HKR,,"LowerFilters",0x00010000,"ruanbuttons"
+
+[Bn_Inst.NT.Services]
+Include    = MsHidKmdf.inf
+Needs      = MsHidKmdf.NT.Services
+AddService = ruanbuttons,, Bn_Svc
+
+[Bn_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ruanbuttons.sys
+
+[Bn_Inst.NT.Wdf]
+KmdfService = ruanbuttons, Bn_Wdf
+
+[Bn_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "ruan"
+Disk = "ruanbuttons install disk"
+Desc = "ruan Buttons (power, volume)"
