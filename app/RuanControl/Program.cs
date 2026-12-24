@@ -19,29 +19,50 @@ static class Program
 {
     const string ErrLog = @"C:\ProgramData\ruan\ruancontrol-errors.txt";
     const string ShowEvent = "RuanControl.show";
-    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);   // -1 = ASFW_ANY: the running instance may take the foreground
+    [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int pid);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowW(string cls, string name);   // -1 = ASFW_ANY: the running instance may take the foreground
 
     [STAThread]
     static void Main(string[] args)
     {
         bool tray = Array.IndexOf(args, "--tray") >= 0;
+        Trace($"start {string.Join(' ', args)} pid {Environment.ProcessId} session {System.Diagnostics.Process.GetCurrentProcess().SessionId}");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Trace("exit");
         using var single = new Mutex(true, "RuanControl.single", out bool first);
         if (!first)
         {
+            Trace("second instance: hand over and exit");
             // Second start without --tray (Start menu, Explorer): bring the running window up.
             if (!tray) try { AllowSetForegroundWindow(-1); using var ev = EventWaitHandle.OpenExisting(ShowEvent); ev.Set(); } catch { }
             return;
+        }
+        Trace("mutex ok");
+        if (tray)   // logon start: the window/tray icon were built before the shell was up and the process died silently (2026-12-10)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (FindWindowW("Shell_TrayWnd", null) == IntPtr.Zero && sw.ElapsedMilliseconds < 60000) Thread.Sleep(500);
+            Trace($"shell wait {sw.ElapsedMilliseconds} ms (taskbar {(FindWindowW("Shell_TrayWnd", null) != IntPtr.Zero ? "up" : "NOT up")})");
         }
         using var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEvent);
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) => { Log(e.Exception); MessageBox.Show(e.Exception.Message, "Ruan Fixes", MessageBoxButtons.OK, MessageBoxIcon.Error); };
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log(e.ExceptionObject as Exception);
         ApplicationConfiguration.Initialize();
+        Trace("app config ok");
         Theme.Load();
+        Trace("theme ok");
         Application.AddMessageFilter(new TouchPan());
         var form = new MainForm(tray);
+        Trace("form ready");
         ThreadPool.RegisterWaitForSingleObject(show, (_, _) => form.BeginInvoke(form.ShowMain), null, -1, false);
         Application.Run(form);
+    }
+
+    // Start/exit trail (logon start returned -1 with no error, 2026-12-10). Kept small: reset when over 64 KB.
+    const string StartLog = @"C:\ProgramData\ruan\ruancontrol-start.txt";
+    public static void Trace(string m)
+    {
+        try { var f = new FileInfo(StartLog); if (f.Exists && f.Length > 65536) f.Delete(); Directory.CreateDirectory(f.DirectoryName); File.AppendAllText(StartLog, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {m}\r\n"); } catch { }
     }
 
     public static void Log(Exception ex)
@@ -79,10 +100,23 @@ static class Backlight
     }
     // GET is a read (it does set up the GENI I2C engine): only on a user action (window/flyout opened, hotkey).
     public static (int pct, uint level) Get() { var r = Ioctl(IoctlGet, null); Known = (int)Math.Min(r[0], 100u); return (Known.Value, r[1]); }
-    // SET only from a user action (slider, hotkey); nothing is re-applied at logon.
+    // SET from a user action (slider, hotkey, power key) and once at logon: Restore() re-applies the last saved value (user, 2026-12-10).
     // Power key only: chip level 0 (dark). ruanbacklight 1.0.0.4+; Known stays, a later Set restores.
     public static void Off() => Ioctl(IoctlSet, new[] { 0xFFFFFFFFu });
-    public static void Set(int pct) { var r = Ioctl(IoctlSet, new[] { (uint)pct }); Known = pct; Changed?.Invoke(pct, r[1]); }
+    public static void Set(int pct)
+    {
+        var r = Ioctl(IoctlSet, new[] { (uint)pct }); Known = pct;
+        try { File.WriteAllText(SaveFile, pct.ToString()); } catch (Exception ex) { Program.Log(ex); }
+        Changed?.Invoke(pct, r[1]);
+    }
+    // A file, not the registry: on 2026-12-10 both HKCU and HKLM\SOFTWARE writes were lost across a fast reset, files were not.
+    const string SaveFile = @"C:\ProgramData\ruan\brightness.txt";
+    // Logon: last saved percent, floored at 10 % so a near-black value never comes back. No saved value -> no IOCTL.
+    public static void Restore()
+    {
+        if (File.Exists(SaveFile) && int.TryParse(File.ReadAllText(SaveFile).Trim(), out int v)) { Set(Math.Clamp(v, 10, 100)); Program.Trace($"brightness restored {v} %"); }
+        else Program.Trace("brightness: nothing saved");
+    }
 }
 
 // ---- USB-C port power (PM7250B OTG boost): ruanbatt 1.0.0.5+ \\.\RuanUsbPower (research/usb-dock.md §6) ----
@@ -370,7 +404,9 @@ sealed class MainForm : Form
                     TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         };
 
+        Program.Trace("ctor: pages");
         DisplayPage(); BatteryPage(); UsbPage(); RemotePage(); DriversPage(); SystemPage(); LogsPage();
+        Program.Trace("ctor: pages ok");
 
         flyout = new Flyout(ShowMain);
         hotkeys.Step += StepBrightness;
@@ -388,8 +424,16 @@ sealed class MainForm : Form
         Backlight.Changed += (p, l) => { brightBar.SetSilent(p); brightBar.Enabled = true; brightRow.Desc = $"{p} % (chip level {l})"; };
         SystemEvents.UserPreferenceChanged += (_, e) => { if (IsHandleCreated) BeginInvoke(ApplyTheme); };
         SystemEvents.DisplaySettingsChanged += (_, _) => { if (IsHandleCreated) BeginInvoke(Place); };
+        Program.Trace("ctor: handle");
         _ = Handle;   // hidden start never creates one, but the show event and system events need BeginInvoke
+        Program.Trace("ctor: powerkey");
         powerKey = new PowerKey(this);
+        if (hidden)   // logon start: restore the last brightness once, a few seconds after the desktop is up
+        {
+            var t = new System.Windows.Forms.Timer { Interval = 3000 };
+            t.Tick += (_, _) => { t.Dispose(); try { Backlight.Restore(); } catch (Exception ex) { Program.Log(ex); } };
+            t.Start();
+        }
         ApplyTheme();
         Place();
         Select(0);

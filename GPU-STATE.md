@@ -497,3 +497,15 @@ Paused cleanly at user request to evaluate switching focus to Bluetooth / 5G Mod
      3. Check `fd6_zsa.cc:221` / `OutputMerger.cpp`: when no DSV is bound (`pfb->zsbuf.texture == NULL`), D3D11's default `DepthStencilState` has `DepthEnable = TRUE`, so `RB_DEPTH_CNTL.z_test_enable` must be forced `0` when `!pfb->zsbuf.texture` or the triangle will Z-fail.
    - **Check why Windows desktop showed black screen under WARP/DWM:** check actual primary VRAM pixels at `0xC0000000` during `Present[1..15]` (`direct=1`) and `dwm` session composition once `ruanumd.dll` passes `d3d11test.exe` and `dwm.exe` stays on `ruanumd.dll` without restarting to WARP.
    - **Final GPU polish (after D3D11 + DWM pass):** verify `0.0.8.7` clean live driver upgrade (`pnputil /add-driver ... /install`), re-verify `vktest`/`vulkaninfo`/`gltest`, then enable safe auto-boot gated on `\??\C:\ruan\gpu.disable` (`DisableAutoAcpiPostDeivce=0` in `ruanwddm.inf`).
+
+## 2026-12-10 Claude (user: "work on graphics"; agy idle on GPU since 12-07)
+- UMD debug trail added (`drivers/umd/wddm_drm.c`, env `RUAN_UMD_DEBUG=1` → `C:\ProgramData\ruan\umd-debug.txt`: escapes, BO names/maps,
+  submits + a synchronous 2 s WAIT_FENCE after each submit so the KMD post-mortem (msm.c) fires on a hang). Built, packaged (umd-pkg
+  ruanumd.dll a7111ed8…). Run script `drivers/umd/d3d11-debug-run.ps1` (render-only, EnableDisplay 0).
+- Findings from the persisted KMD status (12-07 run): the failing escape per process is `0x40` GET_PARAM → -22 (optional param probe,
+  likely harmless); GEM_SUBMIT returns OK; the GPU then hangs on the D3D11 IB (TDR: rptr 69/126, rbbm 00800005); no post-mortem was
+  logged because the D3D path never calls WAIT_FENCE (Mesa polls the pipe-control page) and the TDR path is above PASSIVE.
+- First debug run (2026-12-10 00:55, uefi-gpu-wddm4) was INVALID: `ruanwddm` service Start=4 (Code 32), left disabled on 12-07 so normal
+  boots stay on Basic Display. Next run: set Start=3 in that boot first.
+- **New base image for all work: `uefi-all` (windows/BOOT-IMAGE.md)** = mpss5 + GPU0 + agy's VRAM/RAM-reclaim map + RMTFS reserve
+  (agy's map freed 0x9CB00000-0xA1400000, which contains the modem rmtfs buffer 0x9F000000).

@@ -59,6 +59,30 @@ typedef LONG (WINAPI *PFN_QAI)(const RUAN_KMT_QUERYADAPTERINFO *);
 
 struct fd_device *wddm_device_new(void);
 
+/* Debug trail (env RUAN_UMD_DEBUG=1): escapes, BO names/maps/unmaps and submits to C:\ProgramData\ruan\umd-debug.txt,
+ * and a synchronous 2 s kernel WAIT_FENCE after every submit so a GPU hang triggers ruanwddm's post-mortem (msm.c). */
+#include <stdarg.h>
+#include <stdio.h>
+static int wddm_dbg = -1;
+static FILE *wddm_dbg_f;
+static void
+wddm_dlog(const char *fmt, ...)
+{
+   if (wddm_dbg < 0) {
+      const char *e = getenv("RUAN_UMD_DEBUG");
+      wddm_dbg = e && e[0] == '1';
+      if (wddm_dbg) wddm_dbg_f = fopen("C:\\ProgramData\\ruan\\umd-debug.txt", "a");
+   }
+   if (!wddm_dbg || !wddm_dbg_f) return;
+   va_list ap;
+   va_start(ap, fmt);
+   fprintf(wddm_dbg_f, "%lu ", (unsigned long)GetTickCount());
+   vfprintf(wddm_dbg_f, fmt, ap);
+   fputc('\n', wddm_dbg_f);
+   fflush(wddm_dbg_f);
+   va_end(ap);
+}
+
 static simple_mtx_t g_wddm_lock = SIMPLE_MTX_INITIALIZER;
 static struct {
    bool init;
@@ -119,6 +143,7 @@ wddm_escape(uint32_t nr, void *data, uint32_t size)
    q.PrivateDriverDataSize = sizeof(e);
 
    st = g_wddm.esc(&q);
+   wddm_dlog("esc nr %x size %u -> st %ld ret %d", nr, size, (long)st, e.ret);
    if (st != 0)
       return -EIO;
    if (e.ret < 0)
@@ -245,6 +270,8 @@ wddm_bo_map(struct fd_bo *bo)
    req.offset = offset;
    req.size = bo->size;
    ret = wddm_escape(WDDM_NR_MMAP, &req, sizeof(req));
+   wddm_dlog("map handle %u size %u iova-offset %llx -> ret %d addr %llx", bo->handle, bo->size,
+             (unsigned long long)offset, ret, (unsigned long long)req.addr);
    if (ret)
       return NULL;
 
@@ -289,9 +316,9 @@ wddm_bo_iova(struct fd_bo *bo)
 static void
 wddm_bo_set_name(struct fd_bo *bo, const char *fmt, va_list ap)
 {
-   (void)bo;
-   (void)fmt;
-   (void)ap;
+   char name[64];
+   vsnprintf(name, sizeof(name), fmt, ap);
+   wddm_dlog("name handle %u size %u '%s'", bo->handle, bo->size, name);
 }
 
 static void
@@ -299,6 +326,7 @@ wddm_bo_destroy(struct fd_bo *bo)
 {
    if (bo->map) {
       struct wddm_mmap req = { .addr = (uint64_t)(uintptr_t)bo->map };
+      wddm_dlog("unmap handle %u addr %p", bo->handle, bo->map);
       wddm_escape(WDDM_NR_MUNMAP, &req, sizeof(req));
       bo->map = NULL;
    }
@@ -523,7 +551,17 @@ wddm_flush_submit_list(struct list_head *submit_list)
 
    __asm__ volatile("dsb sy" ::: "memory");
 
+   for (unsigned i = 0; i < nr_cmds; i++)
+      wddm_dlog("submit cmd %u: type %u idx %u off %u size %u", i, cmds[i].type, cmds[i].submit_idx, cmds[i].submit_offset, cmds[i].size);
+   for (unsigned i = 0; i < fd_submit->nr_bos; i++)
+      wddm_dlog("submit bo %u: handle %u flags %x", i, submit_bos[i].handle, submit_bos[i].flags);
    ret = wddm_escape(MSM(GEM_SUBMIT), &req, sizeof(req));
+   wddm_dlog("submit -> ret %d fence %u (nr_cmds %u nr_bos %u queue %u)", ret, req.fence, nr_cmds, fd_submit->nr_bos, req.queueid);
+   if (!ret && wddm_dbg == 1) {   /* debug: wait now (2 s) so a hang is seen at this submit and the KMD logs its post-mortem */
+      struct drm_msm_wait_fence w = { .fence = req.fence, .queueid = req.queueid, .timeout = { .tv_sec = 2 } };
+      int wr = wddm_escape(MSM(WAIT_FENCE), &w, sizeof(w));
+      wddm_dlog("debug sync wait fence %u -> %d", req.fence, wr);
+   }
    if (!ret) {
       fd_submit->out_fence->kfence = req.fence;
       fd_submit->out_fence->fence_fd = -1;

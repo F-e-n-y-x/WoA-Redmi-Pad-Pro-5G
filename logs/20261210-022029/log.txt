@@ -1,0 +1,50 @@
+
+===== RuanTest: Shell.efi -nomap -noversion -exit acpiview -l =====
+
+Installed Table(s):
+	   1. RSDP
+	   2. XSDT
+	   3. FACP
+	   4. DSDT
+	   5. APIC
+	   6. GTDT
+	   7. PPTT
+	   8. SPCR
+	   9. BGRT
+
+===== RuanTest: exit Success =====
+RuanTest: cfg Success, 1 bad line(s): usb=device menu_timeout=15 pc_window=0 touch_probe=0 fastboot_on_reset=1 display=0x0 scale=0
+RuanTest: gunyah wdt disable=1 bite300s=0 bark300s=0 ping=0
+UFSMAP lu=0 lun=2 blocks=30535680 bs=4096 usable=6-30535677 gptwrite=0 data=22147072-30535674
+UFSMAP lu=1 lun=3 blocks=3072 bs=4096 usable=3-3069 gptwrite=0 data=0-0
+UFSMAP lu=2 lun=4 blocks=3072 bs=4096 usable=3-3069 gptwrite=0 data=0-0
+UFSMAP lu=3 lun=5 blocks=8192 bs=4096 usable=3-8189 gptwrite=0 data=0-0
+UFSMAP lu=4 lun=6 blocks=720896 bs=4096 usable=5-720891 gptwrite=0 data=0-0
+UFSMAP lu=5 lun=7 blocks=8192 bs=4096 usable=3-8189 gptwrite=0 data=0-0
+RuanTest: bootloader mark rc=0 (00 -> 04)
+ipa: RPMh IP0/ICC votes + PAS 15 \image\ipa_fws.bNN -> 0x89E00000 +0x10000
+ipa[1] bcm IP0: addr 0x50038 aux_len 8 unit 40 width 8 vote 0x60003FFF rc 0 (50 us)
+ipa[1] bcm CN0: addr 0x50030 aux_len 8 unit 140000 width 4 vote 0x60000224 rc 0 (10 us)
+ipa[1] bcm SH0: addr 0x50004 aux_len 8 unit 4200000 width 64 vote 0x60000476 rc 0 (10 us)
+ipa[1] bcm MC0: addr 0x50000 aux_len 8 unit 3200000 width 16 vote 0x60000DAC rc 0 (10 us)
+ipa[2] pre-PAS: FLAVOR_0 0x0B0F0B1A SHARED_MEM_SIZE 0x00000880 GSI_STATUS 0x00000000 (ENABLED=0)
+ipa[4a] modem_a: 1 match(es) of 119 partitions
+ipa[4a] open modem_a:\image: Success
+ipa[4a] ipa_fws.b00 212 B: split rc 0, 5 headers, joined 32664 B
+ipa[4a] parse rc 0: 5 phdrs, hash #4, load 0x0-0x6348, relocatable 1, metadata 4204 B
+ipa[4b] SMC 0x42000201 init_image(pas 15, meta 0xFBAD1000, 4204 B) ...
+wpss: gic masked pending SPIs: 0
+wpss: smc cmd 0x1: resumes 3 busy 0 x0 0 x1 0x0
+ipa[4b] init_image: x0 0 x1 0x0 OK
+ipa[4c] SMC 0x42000202 mem_setup(pas 15, 0x89E00000, 0x7000) ...
+wpss: smc cmd 0x2: resumes 0 busy 0 x0 0 x1 0x0
+ipa[4c] mem_setup: x0 0 x1 0x0 OK
+ipa[4d] copy segments to 0x89E00000 (+0x10000) ...
+ipa[4d] segments copied in 0 ms
+ipa[4e] SMC 0x42000205 auth_and_reset(pas 15) ...
+wpss: smc cmd 0x5: resumes 1 busy 0 x0 0 x1 0x0
+ipa[4e] auth_and_reset: x0 0 x1 0x0 OK
+wpss: gic re-enabled groups: 0
+wpss: gic re-enabled groups: 0
+ipa[3] post-PAS: GSI_STATUS 0x00000001 (ENABLED=1)
+ipa: probe IpaFwsBootRun = OK

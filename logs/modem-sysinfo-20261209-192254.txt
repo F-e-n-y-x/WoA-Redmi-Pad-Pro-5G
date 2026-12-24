@@ -1,0 +1,17 @@
+[DMS Get Revision] msg 0x0023 -> node 0 port 86: send rc=7
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 86: send rc=7
+[UIM Get Card Status] msg 0x002f -> node 0 port 73: send rc=7
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 70: send rc=7
+[NAS Get Serving System] msg 0x0024 -> node 0 port 70: send rc=7
+[NAS Get System Info] msg 0x004d -> node 0 port 70: send rc=7
+[WMS Get Routes] msg 0x0033 -> node 0 port 82: send rc=7
+[ 0] LTE srv 0/true 0  SIM-reject 1  NR5G srv 0/true 0  
+[ 1] 
+[ 2] 
+[ 3] LTE srv 1/true 2  LTE dom 2 cap 2 roam 1 forb 1 | reject valid 0 domain 0 CAUSE 0 | plmn 404-11ÿ  voice-support 0  SIM-reject 1  voice-domain 0  NR5G srv 0/true 0  
+[ 4] LTE srv 1/true 2  LTE dom 2 cap 2 roam 1 forb 1 | reject valid 0 domain 0 CAUSE 0 | plmn 404-11ÿ  voice-support 0  SIM-reject 1  voice-domain 0  NR5G srv 0/true 0  
+[ 5] LTE srv 1/true 2  LTE dom 2 cap 2 roam 1 forb 1 | reject valid 0 domain 0 CAUSE 0 | plmn 404-11ÿ  voice-support 0  SIM-reject 1  voice-domain 0  NR5G srv 0/true 0  
+[ 6] LTE srv 1/true 2  LTE dom 2 cap 2 roam 1 forb 1 | reject valid 0 domain 0 CAUSE 0 | plmn 404-11ÿ  voice-support 0  SIM-reject 1  voice-domain 0  NR5G srv 0/true 0  
+[ 7] LTE srv 1/true 2  LTE dom 2 cap 2 roam 1 forb 1 | reject valid 0 domain 0 CAUSE 0 | plmn 404-11ÿ  voice-support 0  SIM-reject 1  voice-domain 0  NR5G srv 0/true 0  
+[ 8] LTE srv 1/true 2  LTE dom 2 cap 2 roam 1 forb 1 | reject valid 0 domain 0 CAUSE 0 | plmn 404-11ÿ  voice-support 0  SIM-reject 1  voice-domain 0  NR5G srv 0/true 0  
+[ 9] LTE srv 1/true 2  LTE dom 2 cap 2 roam 1 forb 1 | reject valid 0 domain 0 CAUSE 0 | plmn 404-11ÿ  voice-support 0  SIM-reject 1  voice-domain 0  NR5G srv 0/true 0  

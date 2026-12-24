@@ -1,0 +1,4 @@
+18:32:47 flush + fast reset
+flushed
+18:33:22 fastboot after 2 s
+Finished. Total time: 0.345s

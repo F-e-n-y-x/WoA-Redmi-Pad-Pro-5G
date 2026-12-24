@@ -75,8 +75,8 @@ static VOID Probe(PVOID ctx)
         PortLine("p1", p1, s1, sizeof s1); PortLine("p2", p2, s2, sizeof s2);
         Say("t%02u cmd %08x rs%u sts %08x hch%u hse%u pcd%u cnr%u hce%u | %s | %s", i, cmd, cmd & 1, sts, sts & 1, (sts >> 2) & 1,
             (sts >> 4) & 1, (sts >> 11) & 1, (sts >> 12) & 1, s1, s2);
-        Say("t%02u gctl %08x gsts %08x u2phycfg %08x u3pipectl %08x ltssm %08x | hs_phy %08x ss_phy %08x pwr_evnt %08x", i,
-            RD(P_DWC3, 0x110), RD(P_DWC3, 0x118), RD(P_DWC3, 0x200), RD(P_DWC3, 0x2c0), RD(P_DWC3, 0x164),
+        Say("t%02u gctl %08x gsts %08x dctl %08x devten %08x dsts %08x u2phycfg %08x u3pipectl %08x ltssm %08x | hs_phy %08x ss_phy %08x pwr_evnt %08x", i,
+            RD(P_DWC3, 0x110), RD(P_DWC3, 0x118), RD(P_DWC3, 0x704), RD(P_DWC3, 0x708), RD(P_DWC3, 0x70c), RD(P_DWC3, 0x200), RD(P_DWC3, 0x2c0), RD(P_DWC3, 0x164),
             RD(P_QSCR, 0x810), RD(P_QSCR, 0x830), RD(P_QSCR, 0x858));
         Say("t%02u eud_en2 %08x | phy chgdet24 %08x utmi0_3c %08x utmi1_40 %08x utmi5_50 %08x com0_54 %08x com1_58 %08x com2_5c %08x"
             " ctrl1_60 %08x ctrl2_64 %08x chgctl_7c %08x cfg0_94 %08x refclk_a0 %08x pwrdn_a4 %08x", i, RD(P_EUD, 0x0),

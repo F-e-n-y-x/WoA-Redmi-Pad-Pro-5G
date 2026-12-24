@@ -1,0 +1,14 @@
+21:45:28 android -> bootloader
+Finished. Total time: 0.346s
+21:47:24 windows up after 55 s
+21:47:25 tasks: RuanMpssBoot off, RuanIpaA0 off, RuanIpaA1 on
+SUCCESS: The scheduled task "RuanIpaA1" has successfully been created.
+21:47:25 fast reset
+Finished. Total time: 0.343s
+21:49:32 windows up after 50 s
+21:49:32 waiting for C:\ruan\ipa-a1.txt DONE (max 10 min)
+The system cannot find the file specified.
+22:00:53 restore: RuanIpaA1 off, RuanMpssBoot on
+ERROR: The specified task name "RuanIpaA1" does not exist in the system.
+SUCCESS: The parameters of scheduled task "RuanMpssBoot" have been changed.
+22:00:53 done

@@ -1,0 +1,1458 @@
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.c uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.c
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.c	1970-01-01 05:30:00.000000000 +0530
++++ uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.c	2026-12-05 17:41:23.660190670 +0530
+@@ -0,0 +1,382 @@
++/** @file
++  Bluetooth B1/B2 probe (windows/research/bluetooth.md 6). WCN6750 BT on QUP1 SE5 (DT qcom,qup_uart@a94000), BT_EN gpio35, SW_CTRL gpio61.
++  GENI offsets/sequence: Linux include/linux/soc/qcom/geni-se.h, drivers/soc/qcom/qcom-geni-se.c, drivers/tty/serial/qcom_geni_serial.c.
++  QCA commands: Linux drivers/bluetooth/btqca.c (EDL_PATCH_VER_REQ_CMD), hci_qca.c qca_regulator_init (BT_EN 0 -> 50 ms -> 1 -> 50 ms).
++  Read-only gate first: SE5 must run UART firmware (proto 2) with the FIFO interface on. SE_FIFO_IF_DISABLE (0x2008) is never written:
++  that write faulted on SE3 (touch-fifo.md). Every line starts with "bt:". No loops without a time limit.
++**/
++#include <Library/BaseLib.h>
++#include <Library/UefiBootServicesTableLib.h>
++#include <Library/UefiLib.h>
++#include <Protocol/EFIClock.h>
++#include "BtProbe.h"
++
++#define SE5          0x00A94000UL
++#define QUP1_WRAP    0x00AC0000UL  // qupv3_1_geni_se@ac0000; QUPV3_HW_VER at +4
++#define TLMM_CTL(n)  (0x0F100000UL + 0x1000UL * (n))
++#define TLMM_IO(n)   (TLMM_CTL (n) + 4)
++#define RD(a)        (*(volatile UINT32 *)(UINTN)(a))
++#define WR(a, v)     (*(volatile UINT32 *)(UINTN)(a) = (v))
++#define SR(o)        RD (SE5 + (o))
++#define SW(o, v)     WR (SE5 + (o), (v))
++
++#define BT_EN    35
++#define SW_CTRL  61
++#define SRC_HZ   7372800U  // qcuart7280's source rate for 300..460800 baud (bluetooth.md 2): keeps Windows consistent with B2
++
++// geni-se.h / qcom_geni_serial.c
++#define GENI_FORCE_DEFAULT_REG    0x020
++#define GENI_OUTPUT_CTRL          0x024
++#define GENI_CGC_CTRL             0x028
++#define GENI_STATUS               0x040
++#define GENI_SER_M_CLK_CFG        0x048
++#define GENI_SER_S_CLK_CFG        0x04C
++#define GENI_IF_DISABLE_RO        0x064
++#define GENI_FW_REVISION_RO       0x068
++#define GENI_CLK_SEL              0x07C
++#define SE_UART_LOOPBACK_CFG      0x22C
++#define SE_GENI_DMA_MODE_EN       0x258
++#define SE_UART_TX_TRANS_CFG      0x25C
++#define SE_GENI_TX_PACKING_CFG0   0x260
++#define SE_GENI_TX_PACKING_CFG1   0x264
++#define SE_UART_TX_WORD_LEN       0x268
++#define SE_UART_TX_STOP_BIT_LEN   0x26C
++#define SE_UART_TX_TRANS_LEN      0x270
++#define SE_UART_RX_TRANS_CFG      0x280
++#define SE_GENI_RX_PACKING_CFG0   0x284
++#define SE_GENI_RX_PACKING_CFG1   0x288
++#define SE_UART_RX_WORD_LEN       0x28C
++#define SE_UART_RX_STALE_CNT      0x294
++#define SE_UART_TX_PARITY_CFG     0x2A4
++#define SE_UART_RX_PARITY_CFG     0x2A8
++#define SE_UART_MANUAL_RFR        0x2AC
++#define SE_GENI_M_CMD0            0x600
++#define SE_GENI_M_CMD_CTRL_REG    0x604
++#define SE_GENI_M_IRQ_STATUS      0x610
++#define SE_GENI_M_IRQ_EN          0x614
++#define SE_GENI_M_IRQ_CLEAR       0x618
++#define SE_GENI_S_CMD0            0x630
++#define SE_GENI_S_CMD_CTRL_REG    0x634
++#define SE_GENI_S_IRQ_STATUS      0x640
++#define SE_GENI_S_IRQ_EN          0x644
++#define SE_GENI_S_IRQ_CLEAR       0x648
++#define SE_GENI_TX_FIFOn          0x700
++#define SE_GENI_RX_FIFOn          0x780
++#define SE_GENI_TX_FIFO_STATUS    0x800
++#define SE_GENI_RX_FIFO_STATUS    0x804
++#define SE_GENI_RX_WATERMARK_REG  0x810
++#define SE_GENI_RX_RFR_WATERMARK  0x814
++#define SE_HW_PARAM_0             0xE24
++#define SE_HW_PARAM_1             0xE28
++#define SE_DMA_GENERAL_CFG        0xE30
++#define OPCODE_SHIFT              27
++#define UART_START_TX             1
++#define UART_START_READ           1
++#define M_CMD_DONE                BIT0
++#define S_GENI_CMD_CANCEL         BIT2
++#define M_GENI_CMD_CANCEL         BIT2
++#define FIFO_WC_MASK              0x0FFFFFFFU
++#define S_RX_FIFO_WM_LAST         (BIT26 | BIT27)  // S_RX_FIFO_WATERMARK_EN | S_RX_FIFO_LAST_EN (geni_se_select_fifo)
++
++STATIC UINT32  mMIrqEn, mSIrqEn;  // SE5's IRQ enables as found, restored by BtUartStop (B2 hands qcuart a clean SE)
++
++STATIC
++VOID
++BtPin (
++  IN UINT32  N,
++  IN UINT32  Func,
++  IN UINT32  Pull
++  )
++{
++  UINT32  Old = RD (TLMM_CTL (N));
++
++  WR (TLMM_CTL (N), (Old & ~0x3FFU) | (Func << 2) | Pull);  // drive code 0 = 2 mA (DT drive-strength 2), OE off
++  Print (L"bt: gpio%u ctl %08x -> %08x in=%u\n", N, Old, RD (TLMM_CTL (N)), RD (TLMM_IO (N)) & 1);
++}
++
++STATIC
++VOID
++BtEn (
++  IN UINT32  Level
++  )
++{
++  WR (TLMM_IO (BT_EN), Level << 1);  // GPIO_OUT before OE, so no glitch
++  WR (TLMM_CTL (BT_EN), (RD (TLMM_CTL (BT_EN)) & ~0x3FFU) | BIT9);  // func 0, no pull, 2 mA, OE
++  Print (L"bt: BT_EN=%u (ctl %08x io %08x) sw_ctrl=%u\n", Level, RD (TLMM_CTL (BT_EN)), RD (TLMM_IO (BT_EN)), RD (TLMM_IO (SW_CTRL)) & 1);
++}
++
++// Polled TX of N bytes, one byte per FIFO word (packing below). FALSE on a 500 ms timeout (e.g. CTS never asserted).
++STATIC
++BOOLEAN
++BtTx (
++  IN CONST UINT8  *B,
++  IN UINTN        N
++  )
++{
++  UINT32  Depth = (SR (SE_HW_PARAM_0) >> 16) & 0x3F, Us = 0;
++
++  SW (SE_UART_TX_TRANS_LEN, (UINT32)N);
++  SW (SE_GENI_M_CMD0, UART_START_TX << OPCODE_SHIFT);
++  for (UINTN i = 0; i < N; i++) {
++    while ((SR (SE_GENI_TX_FIFO_STATUS) & FIFO_WC_MASK) >= Depth) {
++      if (Us++ > 500000) {
++        Print (L"bt: tx stuck at byte %u, tx_fifo=%08x status=%08x cts(gpio14)=%u\n", (UINT32)i, SR (SE_GENI_TX_FIFO_STATUS), SR (GENI_STATUS), RD (TLMM_IO (14)) & 1);
++        return FALSE;
++      }
++
++      gBS->Stall (1);
++    }
++
++    SW (SE_GENI_TX_FIFOn, B[i]);
++  }
++
++  for (Us = 0; !(SR (SE_GENI_M_IRQ_STATUS) & M_CMD_DONE); Us++) {
++    if (Us > 500000) {
++      Print (L"bt: tx done timeout m_irq=%08x status=%08x cts(gpio14)=%u\n", SR (SE_GENI_M_IRQ_STATUS), SR (GENI_STATUS), RD (TLMM_IO (14)) & 1);
++      return FALSE;
++    }
++
++    gBS->Stall (1);
++  }
++
++  SW (SE_GENI_M_IRQ_CLEAR, SR (SE_GENI_M_IRQ_STATUS));
++  return TRUE;
++}
++
++// Reads what arrives within Ms milliseconds (stops early once Want bytes are in). Returns the byte count.
++STATIC
++UINTN
++BtRx (
++  OUT UINT8  *B,
++  IN UINTN   Max,
++  IN UINTN   Want,
++  IN UINT32  Ms
++  )
++{
++  UINTN  N = 0;
++
++  for (UINT32 Us = 0; Us < Ms * 1000 && N < Want; Us += 10) {
++    UINT32  Wc = SR (SE_GENI_RX_FIFO_STATUS) & 0x1FFFFFF;
++
++    while (Wc-- && N < Max) {
++      B[N++] = (UINT8)SR (SE_GENI_RX_FIFOn);
++    }
++
++    gBS->Stall (10);
++  }
++
++  return N;
++}
++
++STATIC
++VOID
++BtDump (
++  IN CONST CHAR16  *Tag,
++  IN CONST UINT8   *B,
++  IN UINTN         N
++  )
++{
++  Print (L"bt: %s %u bytes:", Tag, (UINT32)N);
++  for (UINTN i = 0; i < N; i++) {
++    Print (L" %02x", B[i]);
++  }
++
++  Print (L"\n");
++}
++
++// One command, then the reply (H4 event 04 <evt> <len> ...). TRUE if a full event arrived.
++STATIC
++BOOLEAN
++BtCmd (
++  IN CONST CHAR16  *Tag,
++  IN CONST UINT8   *Cmd,
++  IN UINTN         N
++  )
++{
++  UINT8  R[64];
++  UINTN  Got;
++
++  if (!BtTx (Cmd, N)) {
++    Print (L"bt: %s tx incomplete, reading anyway\n", Tag);
++  }
++
++  Got = BtRx (R, sizeof R, 3, 300);
++  if (Got >= 3) {
++    Got += BtRx (R + Got, sizeof R - Got, (UINTN)R[2] + 3 - Got, 300);
++  }
++
++  BtDump (Tag, R, Got);
++  return Got >= 3 && R[0] == 0x04 && Got >= (UINTN)R[2] + 3;
++}
++
++STATIC
++VOID
++BtUartSetup (
++  IN UINT32  Os,
++  IN UINT32  Hz
++  )
++{
++  UINT32  Div = Hz / (115200U * Os), RxDepth = (SR (SE_HW_PARAM_1) >> 16) & 0x3F;
++
++  // geni_se_init + FIFO mode (SE_IRQ_EN, i.e. the GIC line, left alone: UEFI polls)
++  SW (GENI_CGC_CTRL, SR (GENI_CGC_CTRL) | 0x7F);
++  SW (SE_DMA_GENERAL_CFG, SR (SE_DMA_GENERAL_CFG) | 0xF);
++  SW (GENI_OUTPUT_CTRL, 0x7F);
++  SW (GENI_FORCE_DEFAULT_REG, 1);
++  SW (SE_GENI_M_IRQ_CLEAR, 0xFFFFFFFF);
++  SW (SE_GENI_S_IRQ_CLEAR, 0xFFFFFFFF);
++  SW (SE_GENI_DMA_MODE_EN, SR (SE_GENI_DMA_MODE_EN) & ~BIT0);
++  SW (SE_GENI_M_IRQ_EN, mMIrqEn | M_CMD_DONE);  // status bits may be masked by the enables: set them before polling
++  SW (SE_GENI_S_IRQ_EN, mSIrqEn | S_RX_FIFO_WM_LAST);
++  SW (SE_GENI_RX_WATERMARK_REG, 1);
++  SW (SE_GENI_RX_RFR_WATERMARK, RxDepth - 2);
++  // 1 byte per FIFO word, LSB first, both directions (geni_se_config_packing(8 bpw, 1 word))
++  SW (SE_GENI_TX_PACKING_CFG0, 0xF);
++  SW (SE_GENI_TX_PACKING_CFG1, 0);
++  SW (SE_GENI_RX_PACKING_CFG0, 0xF);
++  SW (SE_GENI_RX_PACKING_CFG1, 0);
++  // 8N1, CTS obeyed (UART_CTS_MASK bit1 clear), RFR by hardware, no loopback
++  SW (SE_UART_LOOPBACK_CFG, 0);
++  SW (SE_UART_TX_TRANS_CFG, 0);
++  SW (SE_UART_TX_PARITY_CFG, 0);
++  SW (SE_UART_RX_TRANS_CFG, 0);
++  SW (SE_UART_RX_PARITY_CFG, 0);
++  SW (SE_UART_TX_WORD_LEN, 8);
++  SW (SE_UART_RX_WORD_LEN, 8);
++  SW (SE_UART_TX_STOP_BIT_LEN, 0);
++  SW (SE_UART_RX_STALE_CNT, 8 * 16);
++  SW (SE_UART_MANUAL_RFR, 0);
++  SW (GENI_CLK_SEL, 0);
++  SW (GENI_SER_M_CLK_CFG, (Div << 4) | 1);
++  SW (GENI_SER_S_CLK_CFG, (Div << 4) | 1);
++  SW (SE_GENI_S_CMD0, UART_START_READ << OPCODE_SHIFT);
++  Print (L"bt: uart 115200 os=%u src=%u div=%u rx_depth=%u status=%08x\n", Os, Hz, Div, RxDepth, SR (GENI_STATUS));
++}
++
++STATIC
++VOID
++BtUartStop (
++  VOID
++  )
++{
++  SW (SE_GENI_M_CMD_CTRL_REG, M_GENI_CMD_CANCEL);  // a TX stuck on CTS
++  SW (SE_GENI_S_CMD_CTRL_REG, S_GENI_CMD_CANCEL);
++  gBS->Stall (1000);
++  SW (SE_GENI_M_IRQ_EN, mMIrqEn);
++  SW (SE_GENI_S_IRQ_EN, mSIrqEn);
++  SW (SE_GENI_M_IRQ_CLEAR, 0xFFFFFFFF);
++  SW (SE_GENI_S_IRQ_CLEAR, 0xFFFFFFFF);
++  for (UINT32 i = 0; i < 256 && (SR (SE_GENI_RX_FIFO_STATUS) & 0x1FFFFFF); i++) {
++    (VOID)SR (SE_GENI_RX_FIFOn);  // drain, so the next reader starts clean
++  }
++}
++
++VOID
++BtProbe (
++  IN BOOLEAN  KeepOn
++  )
++{
++  STATIC CONST CHAR8  *Clocks[] = {
++    "gcc_qupv3_wrap_1_m_ahb_clk", "gcc_qupv3_wrap_1_s_ahb_clk", "gcc_qupv3_wrap1_core_2x_clk",
++    "gcc_qupv3_wrap1_core_clk", "gcc_qupv3_wrap1_s5_clk",  // s5 last: its Id is used for the rate below
++  };
++  STATIC CONST UINT8  Ver[]   = { 0x01, 0x00, 0xFC, 0x01, 0x19 };  // EDL_PATCH_CMD 0xFC00, EDL_PATCH_VER_REQ_CMD
++  STATIC CONST UINT8  Reset[] = { 0x01, 0x03, 0x0C, 0x00 };        // HCI_Reset
++  EFI_CLOCK_PROTOCOL  *Clk;
++  UINTN               Id = 0;
++  UINT32              Hz = 0, Fw, Qup, Os;
++  EFI_STATUS          Status;
++
++  Print (L"bt: probe start (%a), SE5 0x%x\n", KeepOn ? "B2 setup only" : "B1 HCI", SE5);
++
++  // 1. clocks (EFI_CLOCK proven on wrap1 + s3 by touchprobe-0451); an unclocked SE access would hang the bus, so stop on any error
++  Status = gBS->LocateProtocol (&gEfiClockProtocolGuid, NULL, (VOID **)&Clk);
++  if (EFI_ERROR (Status)) {
++    Print (L"bt: no clock protocol: %r\n", Status);
++    return;
++  }
++
++  for (UINTN i = 0; i < ARRAY_SIZE (Clocks); i++) {
++    Status = Clk->GetClockID (Clk, Clocks[i], &Id);
++    if (!EFI_ERROR (Status)) {
++      Status = Clk->EnableClock (Clk, Id);
++    }
++
++    Print (L"bt: clk %a id=%u enable=%r\n", Clocks[i], Id, Status);
++    if (EFI_ERROR (Status)) {
++      return;
++    }
++  }
++
++  Status = Clk->SetClockFreqHz (Clk, Id, SRC_HZ, EFI_CLOCK_FREQUENCY_HZ_CLOSEST, &Hz);
++  Print (L"bt: s5 set %u: %r result=%u\n", SRC_HZ, Status, Hz);
++  Hz     = 0;
++  Status = Clk->GetClockFreqHz (Clk, Id, &Hz);
++  Print (L"bt: s5 rate %r %u Hz\n", Status, Hz);
++  if (EFI_ERROR (Status) || (Hz == 0)) {
++    return;
++  }
++
++  // 2. read-only gate (markers first: a bus hang on a read then shows which one on screen)
++  Print (L"bt: reading SE5 0x%x ...\n", SE5 + GENI_FW_REVISION_RO);
++  Fw      = SR (GENI_FW_REVISION_RO);
++  mMIrqEn = SR (SE_GENI_M_IRQ_EN);
++  mSIrqEn = SR (SE_GENI_S_IRQ_EN);
++  Print (L"bt: SE5 fw_rev=%08x proto=%u (2=UART) if_disable=%08x dma_mode=%08x hw0=%08x hw1=%08x status=%08x m_irq_en=%08x s_irq_en=%08x\n",
++         Fw, (Fw >> 8) & 0xFF, SR (GENI_IF_DISABLE_RO), SR (SE_GENI_DMA_MODE_EN), SR (SE_HW_PARAM_0), SR (SE_HW_PARAM_1),
++         SR (GENI_STATUS), mMIrqEn, mSIrqEn);
++  Print (L"bt: reading QUP1 wrapper version 0x%x ...\n", QUP1_WRAP + 4);
++  Qup = RD (QUP1_WRAP + 4);
++  Print (L"bt: qup_ver=%08x\n", Qup);
++  if (((Fw >> 8) & 0xFF) != 2) {
++    Print (L"bt: STOP: SE5 has no UART firmware\n");
++    return;
++  }
++
++  if (SR (GENI_IF_DISABLE_RO) & BIT0) {
++    Print (L"bt: STOP: SE5 FIFO interface disabled (GSI-only, like SE3); qcuart FIFO mode impossible\n");
++    return;
++  }
++
++  // 3. pins: CTS 14 keeper, RTS 15 none, TX 16 none, RX 17 pull-up (qup1_se5 func 1)
++  BtPin (14, 1, 2);
++  BtPin (15, 1, 0);
++  BtPin (16, 1, 0);
++  BtPin (17, 1, 3);
++
++  // QUP >= 2.5 samples 16x, older 32x (qcom_geni_serial get_clk_div_rate); the other one is tried if the chip stays silent
++  Os = (((Qup >> 28) > 2) || (((Qup >> 28) == 2) && (((Qup >> 16) & 0xFFF) >= 5))) ? 16 : 32;
++  BtUartSetup (Os, Hz);
++
++  // 4. chip power: BT_EN low 50 ms, high 100 ms (hci_qca qca_regulator_init; rails + WL_EN from WifiWpssRun)
++  BtEn (0);
++  gBS->Stall (50000);
++  BtEn (1);
++  gBS->Stall (100000);
++  Print (L"bt: sw_ctrl after BT_EN=%u cts(gpio14)=%u\n", RD (TLMM_IO (SW_CTRL)) & 1, RD (TLMM_IO (14)) & 1);
++  {
++    UINT8  Boot[64];
++
++    BtDump (L"boot rx", Boot, BtRx (Boot, sizeof Boot, sizeof Boot, 20));  // line noise / boot event ahead of the first reply
++  }
++
++  if (KeepOn) {
++    BtUartStop ();
++    Print (L"bt: B2 left on: clocks, pins, BT_EN high (Windows qcuart takes over)\n");
++    return;
++  }
++
++  // 5. HCI over H4 at 115200
++  if (!BtCmd (L"ver", Ver, sizeof Ver)) {
++    Os = (Os == 16) ? 32 : 16;
++    BtUartStop ();
++    BtUartSetup (Os, Hz);
++    BtCmd (L"ver(retry os)", Ver, sizeof Ver);
++  }
++
++  Print (L"bt: hci reset %a\n", BtCmd (L"reset", Reset, sizeof Reset) ? "answered" : "NO ANSWER");
++
++  BtUartStop ();
++  BtEn (0);
++  Print (L"bt: probe end\n");
++}
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.h uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.h
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.h	1970-01-01 05:30:00.000000000 +0530
++++ uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/BtProbe.h	2026-12-05 17:35:37.881060999 +0530
+@@ -0,0 +1,9 @@
++// Bluetooth B1 (windows/research/bluetooth.md 6): WCN6750 over QUP1 SE5 at 115200, polled GENI FIFO. Run after WifiWpssRun (rails, WL_EN).
++#ifndef BT_PROBE_H
++#define BT_PROBE_H
++// KeepOn FALSE (B1): HCI probe, then BT_EN low. TRUE (B2): clocks/pins/BT_EN only, left on for Windows, no HCI traffic.
++VOID
++BtProbe (
++  IN BOOLEAN  KeepOn
++  );
++#endif
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/QcomRpmh.c uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/QcomRpmh.c
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/QcomRpmh.c	2026-12-03 23:36:36.500757948 +0530
++++ uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/QcomRpmh.c	2026-12-10 02:03:35.876811257 +0530
+@@ -29,6 +29,8 @@
+             r.address = le32(entry + 16);
+             const size_t length = le16(entry + 20), at = data + le16(entry + 22);
+             if (!r.address || !fits(at, length, bytes)) return QcomRpmhCorrupt;
++            r.aux_length = (unsigned)(length < sizeof(r.aux) ? length : sizeof(r.aux));
++            for (unsigned a = 0; a < r.aux_length; ++a) r.aux[a] = db[at + a];
+             for (size_t l = 0; l + 1 < length && r.level_count < QCOM_RPMH_MAX_LEVELS; l += 2) {
+                 const uint16_t level = le16(db + at + l);
+                 if (r.level_count && !level) break;  /* the list is zero padded */
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/QcomRpmh.h uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/QcomRpmh.h
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/QcomRpmh.h	2026-12-03 23:36:36.508989654 +0530
++++ uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/QcomRpmh.h	2026-12-10 02:03:35.873086106 +0530
+@@ -33,6 +33,8 @@
+     uint32_t address;
+     uint16_t levels[QCOM_RPMH_MAX_LEVELS];
+     unsigned level_count;
++    uint8_t aux[16];
++    unsigned aux_length;
+ } QcomRpmhResource;
+ 
+ enum {QcomRpmhOk = 0, QcomRpmhNoDb = -1, QcomRpmhMissing = -2, QcomRpmhCorrupt = -3, QcomRpmhNoLevel = -4, QcomRpmhArgument = -5};
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-05 02:42:53.498140834 +0530
++++ uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.c	2026-12-10 06:25:01.908827911 +0530
+@@ -31,12 +31,19 @@
+ #include "UsbOtgPmic.h"
+ #include "RuanCfg.h"
+ #include "WifiWpss.h"
++#include "BtProbe.h"
+ #include <Protocol/AcpiTable.h>
+ #include "RuanDbg2.h"
+ 
+ #ifndef RUAN_ADSP_BOOT
+ #define RUAN_ADSP_BOOT  2  // 2 = ADSP stage 1: start the ADSP (PAS 1) after the WPSS for the Windows entries, then boot on
+ #endif
++#ifndef RUAN_MPSS_BOOT
++#define RUAN_MPSS_BOOT  2  // 1 = M1 RAM-only MPSS probe (no Windows, USB log then fastboot); 2 = M2 preload MPSS before Windows
++#endif
++#ifndef RUAN_BT_PROBE
++#define RUAN_BT_PROBE   2  // 2 = B2: QUP1 SE5 clocks + GPIO14-17 + BT_EN kept on for Windows qcuart/qcbtfmuart
++#endif
+ #ifndef RUAN_WIFI_WPSS
+ #define RUAN_WIFI_WPSS  2  // 2 = E2a: start WPSS (wpss6 code) after the menu picks Windows, then boot on; 1 only in the E1 Wi-Fi build (out/uefi-wpss.img): start the WPSS via PILDxe, log, back to fastboot
+ #endif
+@@ -49,6 +56,9 @@
+ #ifndef RUAN_DPU_DUMP
+ #define RUAN_DPU_DUMP  0  // 1 only in the uefi-dpudump build: read-only DPU register dump, USB log, then fastboot (no menu, no Windows)
+ #endif
++#ifndef RUAN_IPA_PROBE
++#define RUAN_IPA_PROBE 0  // 1 only for RAM-only IPA power + PAS 15 probe (USB log, then fastboot)
++#endif
+ 
+ // Shell command lines (argv[0] is the image name); each runs in a fresh Shell that exits afterwards
+ STATIC CONST CHAR16 *mCommands[] = {
+@@ -1551,6 +1561,23 @@
+   GunyahWdtOff ();  // early too, so the SMC results land in the first USB log
+   FindUfs ();
+   RamDiskInit (&mLogDisk, mDisk, mDiskSize, TRUE);
++#if RUAN_IPA_PROBE == 1
++  MarkBootloader ();
++  Print (L"ipa: probe IpaFwsBootRun = %a\n", IpaFwsBootRun () ? "OK" : "FAIL");
++  SealLog ();
++  ServeUsb (FALSE, LOG_WINDOW_S);
++  RebootToFastboot ();
++#endif
++#if RUAN_MPSS_BOOT == 1
++  // M1: RAM-only MPSS (PAS 4) probe, no Windows. Bootloader mark first so any reset lands in fastboot.
++  MarkBootloader ();
++  if (MpssBootRun ()) {
++    MpssWatchRun (45000);
++  }
++  SealLog ();
++  ServeUsb (FALSE, LOG_WINDOW_S);
++  RebootToFastboot ();
++#endif
+ #if RUAN_WIFI_WPSS == 1
+   // E1: no menu, no Windows. The bootloader mark first, so a SoC reset during PAS also lands in fastboot.
+   MarkBootloader ();
+@@ -1567,6 +1594,9 @@
+ #if RUAN_WIFI_WPSS == 2
+   if ((Choice == MENU_WIN_HOST) || (Choice == MENU_WIN_DEBUG)) {
+     WifiWpssRun ();  // E2a: WPSS left running into Windows (no Wi-Fi drivers installed yet); result also lands in the RAM log
++#if RUAN_BT_PROBE == 2
++    BtProbe (TRUE);  // B2: SE5 clocks 7.3728 MHz, pins, BT_EN high left on for qcuart/qcbtfmuart
++#endif
+     WifiSmmuBypass ();  // qcwlan enableSMMU=0 sends physical DMA addresses: WLAN streams 0x1C00/0x1C01 to a bypass bank (wifi-reference-diff row 14)
+ #if RUAN_ADSP_BOOT == 2
+     // ADSP stage 1 (research/adsp-stage1.md): PAS 1 via the raw-SMC WPSS path after the WPSS; any failure is only logged and Windows boots on
+@@ -1574,6 +1604,13 @@
+     Print (L"adsp: stage1 AdspBootRun = %a\n", AdspBootRun () ? "loaded" : "FAILED, booting Windows anyway");
+     AdspSmmuBypass ();
+ #endif
++#if RUAN_MPSS_BOOT == 2
++    // IPA GSI firmware (PAS 15) before MPSS (matches Linux boot order: IPA FW loaded before MPSS)
++    Print (L"ipa: stage a1-1 IpaFwsBootRun = %a\n", IpaFwsBootRun () ? "loaded" : "FAILED, booting Windows anyway");
++    // M3/M4a: preload MPSS (QMP + RPMh + SMEM + init_image + mem_setup + copy segments); Windows ruanipab executes auth_and_reset(4) after RFS0+TFTP+GLNK start
++    Print (L"mpss: stage m3 preload start (after adsp)\n");
++    Print (L"mpss: stage m3 MpssPreloadRun = %a\n", MpssPreloadRun () ? "preloaded" : "FAILED, booting Windows anyway");
++#endif
+   }
+ #endif
+ 
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-04 19:31:00.208116635 +0530
++++ uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/RuanTest.inf	2026-12-07 18:22:43.580195046 +0530
+@@ -18,6 +18,8 @@
+   UsbOtgPmic.h
+   WifiWpss.c
+   WifiWpss.h
++  BtProbe.c
++  BtProbe.h
+   QcomSmem.c
+   QcomSmem.h
+   QcomQmp.c
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/WifiWpss.c uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/WifiWpss.c
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/WifiWpss.c	2026-12-04 23:13:40.100467895 +0530
++++ uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/WifiWpss.c	2026-12-10 06:25:01.911495272 +0530
+@@ -959,11 +959,12 @@
+ // base + paddr - min_address, never at p_paddr) before the first SMC, so a layout that does not fit changes no TZ state.
+ STATIC
+ INTN
+-PasBoot (
+-  IN CONST RUAN_SUBSYS  *S
++PasBootEx (
++  IN CONST RUAN_SUBSYS  *S,
++  IN BOOLEAN            PreloadOnly
+   )
+ {
+-  EFI_PHYSICAL_ADDRESS  Meta = 0xFFFFFFFF;  // contiguous, below 4 GiB; left allocated (TZ may still read it)
++  EFI_PHYSICAL_ADDRESS  Meta = 0xFFFFFFFF;  // contiguous, below 4 GiB; EfiReservedMemoryType survives Windows boot for deferred auth_and_reset
+   UINT64                Bytes, X1, At, Span, Chunk = 0;
+   INT64                 X0;
+   BOOLEAN               Ok;
+@@ -984,7 +985,7 @@
+   }
+ 
+   Bytes = qcom_mdt_metadata_size (&mMdt);
+-  if (EFI_ERROR (gBS->AllocatePages (AllocateMaxAddress, EfiBootServicesData, EFI_SIZE_TO_PAGES (Bytes), &Meta)) ||
++  if (EFI_ERROR (gBS->AllocatePages (AllocateMaxAddress, EfiReservedMemoryType, EFI_SIZE_TO_PAGES (Bytes), &Meta)) ||
+       (qcom_mdt_metadata (&mMdt, ImageRead, NULL, (UINT8 *)(UINTN)Meta, Bytes) != 0))
+   {
+     Print (L"%a[4a] metadata: no memory or read error\n", S->Tag);
+@@ -1052,6 +1053,12 @@
+   __asm__ volatile ("dsb sy" ::: "memory");
+   Print (L"%a[4d] segments copied in %u ms\n", S->Tag, (UINT32)(NowMs () - T0));
+ 
++  if (PreloadOnly) {
++    GicQuiet (FALSE);
++    Print (L"%a[4e] preload complete (auth_and_reset deferred to Windows)\n", S->Tag);
++    return 0;
++  }
++
+   Print (L"%a[4e] SMC 0x%08x auth_and_reset(pas %u) ...\n", S->Tag, qcom_scm_fn (QCOM_SCM_SVC_PIL, QCOM_SCM_PAS_AUTH_AND_RESET), S->Pas);
+   Ok = Scm (QCOM_SCM_PAS_AUTH_AND_RESET, qcom_scm_args (1, 0, 0, 0), S->Pas, 0, 0, &X0, &X1);
+   Print (L"%a[4e] auth_and_reset: x0 %ld x1 0x%lx %a\n", S->Tag, X0, X1, Ok ? "OK" : "FAIL");
+@@ -1059,6 +1066,15 @@
+   return Ok ? 0 : -6;
+ }
+ 
++STATIC
++INTN
++PasBoot (
++  IN CONST RUAN_SUBSYS  *S
++  )
++{
++  return PasBootEx (S, FALSE);
++}
++
+ // WpssProbe.cpp readCrashReason: SMEM item 626 in the apps<->WPSS partition, else the global one.
+ STATIC
+ VOID
+@@ -1269,14 +1285,12 @@
+   Print (L"wpss: wpss4 done\n");
+ }
+ 
+-// ---- ADSP (PAS 1): research/adsp-route.md milestone A1, adsp3 = the wpss4 raw-SMC path ----
+-// modem_a \image\adsp.bNN or \image\adsp2.bNN (both link at 0x87300000, relocated into adsp_region 0x9A200000/0x2900000, inside
+-// MemoryMapLib "PIL Reserved" like the WPSS carveout). Which image: the same rule as
+-// ruan's QcomChargerDxeLA ChargerLibTarget_LoadChargerFW (0x10374: ChipInfo GetChipId == 0x24F -> "full_adsp" cfg with "2" appended
+-// to its ImagePath, else ProcessPilImage(L"FULL_ADSP")). Android decides by the qfprom adsp_variant fuse instead (DT adsp-loader); the
+-// fuse is not read here. ruan-live.dts remoteproc-adsp: smp2p-adsp remote-pid 2, items 443 in / 429 out; GLINK edge "lpass".
++// ---- ADSP (PAS 1) & MPSS (PAS 4): raw-SMC PasBoot path (no PILDxe) ----
++// ADSP: image picked by ChargerLib's chip-id rule (adsp/adsp2), 0x9A200000 + 0x2900000, SMP2P 443, lcx.lvl/lmx.lvl 384.
++// MPSS: modem_a \image\modem.bNN, 0x8BC00000 + 0x0E600000 (ruan-live.dts mpss_region), SMP2P 435, cx.lvl/mss.lvl 384.
+ STATIC CONST RUAN_SUBSYS  mAdsp  = { "adsp", L"FULL_ADSP", "adsp", 1, 2, 443, 12000, L"\\image", L"adsp", 0x9A200000, 0x2900000 };
+ STATIC CONST RUAN_SUBSYS  mAdsp2 = { "adsp", L"FULL_ADSP2", "adsp", 1, 2, 443, 12000, L"\\image", L"adsp2", 0x9A200000, 0x2900000 };
++STATIC CONST RUAN_SUBSYS  mMpss  = { "mpss", L"FULL_MODEM", "modem", 4, 1, 435, 12000, L"\\image", L"modem", 0x8BC00000, 0x0E600000 };
+ STATIC EFI_GUID           mChipInfoGuid = { 0xB0760469, 0x970C, 0x487A, { 0xA4, 0xB5, 0x28, 0xDB, 0x7B, 0x45, 0xCE, 0xF1 } };  // ChipInfo.dll
+ 
+ typedef struct {
+@@ -1286,46 +1300,32 @@
+   EFI_STATUS    (EFIAPI *GetChipId)(VOID *This, UINT32 *Id);  // +0x18, as QcomChargerDxeLA 0x10318 calls it
+ } RUAN_CHIPINFO_PROTOCOL;
+ 
+-// Steps as WifiWpssRun minus the WPSS-only ones (VRMs, WL_EN, SMP2P out item: adsp-route.md 3 says never create item 429 in UEFI).
+-// Proxy vote: remoteproc-adsp cx-supply/mx-supply = lcx.lvl/lmx.lvl level 384 (ruan-live.dts), which PILProxyDxe would have voted.
+-// No PAS shutdown or unvote on failure. TRUE = auth_and_reset OK and the ADSP's slave-kernel ready bit seen within WaitMs.
++STATIC
+ BOOLEAN
+-AdspBootRun (
+-  VOID
++BootSubsysRaw (
++  IN CONST RUAN_SUBSYS  *S,
++  IN CONST CHAR8        *Rail0,
++  IN CONST CHAR8        *Rail1
+   )
+ {
+-  RUAN_CHIPINFO_PROTOCOL  *Ci = NULL;
+-  UINT32                  Id  = 0;
+-  EFI_STATUS              Status;
+-  CONST RUAN_SUBSYS       *S;
+-  QcomRpmhResource        Lcx, Lmx;
+-  uint8_t                 *Db;
+-  UINT32                  Addr[2], Val[2], Us, Value = 0, Entries = 0, Last = 0xFFFFFFFF;
+-  INTN                    Rc, LastRc = 1;
+-  UINT64                  T0;
+-
+-  Status = gBS->LocateProtocol (&mChipInfoGuid, NULL, (VOID **)&Ci);
+-  if (!EFI_ERROR (Status)) {
+-    Status = Ci->GetChipId (Ci, &Id);
+-  }
++  QcomRpmhResource  R0, R1;
++  uint8_t           *Db;
++  UINT32            Addr[2], Val[2], Us, Value = 0, Entries = 0, Last = 0xFFFFFFFF;
++  INTN              Rc, LastRc = 1;
++  UINT64            T0;
+ 
+-#ifndef RUAN_ADSP_FORCE
+-#define RUAN_ADSP_FORCE  0  // 0 = ChargerLib's chip-id rule, 1 = always adsp, 2 = always adsp2 (the -alt images)
+-#endif
+-  Print (L"adsp: chip id %r 0x%x -> rule says %s, force %d\n", Status, Id, Id == 0x24F ? L"adsp2" : L"adsp", RUAN_ADSP_FORCE);
+-  S = (RUAN_ADSP_FORCE == 2 || (RUAN_ADSP_FORCE == 0 && Id == 0x24F)) ? &mAdsp2 : &mAdsp;
+-  Print (L"adsp: adsp3 raw PAS %u, %s\\%s.bNN -> 0x%lx +0x%lx, no PILDxe. Step lines print BEFORE they run.\n", S->Pas, S->Dir, S->File,
+-         S->Base, S->Size);
++  Print (L"%a: raw PAS %u, %s\\%s.bNN -> 0x%lx +0x%lx, no PILDxe. Step lines print BEFORE they run.\n", S->Tag, S->Pas, S->Dir,
++         S->File, S->Base, S->Size);
+   LogSmp2p (S, L"before");
+   LogGlink (S, L"before");
+ 
+-  Print (L"adsp[1] AOSS QMP load_state adsp on ...\n");
++  Print (L"%a[1] AOSS QMP load_state %a on ...\n", S->Tag, S->Qmp);
+   QmpLoadState (S);
+ 
+-  // 2: lcx/lmx 384 on TCS1 as wpss[2a] votes cx/mx; without it TZ/LPASS may sit at retention (0x10) during PAS
++  // 2: proxy voltage votes on TCS1 (level 384)
+   Db = AllocatePool (CMD_DB_SIZE);
+   if (Db == NULL) {
+-    Print (L"adsp[2] no memory for cmd-db: no PAS\n");
++    Print (L"%a[2] no memory for cmd-db: no PAS\n", S->Tag);
+     return FALSE;
+   }
+ 
+@@ -1333,47 +1333,47 @@
+     *(UINT32 *)(Db + i) = *(volatile UINT32 *)(CMD_DB + i);
+   }
+ 
+-  Rc = qcom_cmd_db_find (Db, CMD_DB_SIZE, "lcx.lvl", &Lcx);
++  Rc = qcom_cmd_db_find (Db, CMD_DB_SIZE, Rail0, &R0);
+   if (Rc == 0) {
+-    Rc = qcom_cmd_db_find (Db, CMD_DB_SIZE, "lmx.lvl", &Lmx);
++    Rc = qcom_cmd_db_find (Db, CMD_DB_SIZE, Rail1, &R1);
+   }
+ 
+-  if ((Rc == 0) && ((qcom_rpmh_level_index (&Lcx, 384, &Val[0]) != 0) || (qcom_rpmh_level_index (&Lmx, 384, &Val[1]) != 0))) {
++  if ((Rc == 0) && ((qcom_rpmh_level_index (&R0, 384, &Val[0]) != 0) || (qcom_rpmh_level_index (&R1, 384, &Val[1]) != 0))) {
+     Rc = -4;
+   }
+ 
+-  Print (L"adsp[2] cmd-db rc %d: lcx.lvl 0x%x idx %u, lmx.lvl 0x%x idx %u (level 384)\n", Rc, Rc ? 0 : Lcx.address, Rc ? 0 : Val[0],
+-         Rc ? 0 : Lmx.address, Rc ? 0 : Val[1]);
++  Print (L"%a[2] cmd-db rc %d: %a 0x%x idx %u, %a 0x%x idx %u (level 384)\n", S->Tag, Rc, Rail0, Rc ? 0 : R0.address, Rc ? 0 : Val[0],
++         Rail1, Rc ? 0 : R1.address, Rc ? 0 : Val[1]);
+   if (Rc == 0) {
+-    Addr[0] = Lcx.address;
+-    Addr[1] = Lmx.address;
+-    Print (L"adsp[2] RPMh TCS1 vote lcx/lmx ...\n");
++    Addr[0] = R0.address;
++    Addr[1] = R1.address;
++    Print (L"%a[2] RPMh TCS1 vote %a/%a ...\n", S->Tag, Rail0, Rail1);
+     Rc = RpmhSend (1, Addr, Val, 2, &Us);
+-    Print (L"adsp[2] lcx/lmx vote: rc %d in %u us\n", Rc, Us);
++    Print (L"%a[2] %a/%a vote: rc %d in %u us\n", S->Tag, Rail0, Rail1, Rc, Us);
+   }
+ 
+   FreePool (Db);
+   if (Rc != 0) {
+-    Print (L"adsp: RESULT FAIL at step 2 lcx/lmx vote: no PAS\n");
++    Print (L"%a: RESULT FAIL at step 2 %a/%a vote: no PAS\n", S->Tag, Rail0, Rail1);
+     return FALSE;
+   }
+ 
+-  // 4: PAS 1. mGicMasked still holds the WPSS run's set: clear it so the GicQuiet (FALSE) below only undoes our own mask
++  // 4: PAS S->Pas. Clear mGicMasked first so GicQuiet (FALSE) only restores what this run masked.
+   ZeroMem (mGicMasked, sizeof (mGicMasked));
+   Rc = PasBoot (S);
+-  GicQuiet (FALSE);  // PasBoot's -3/-4/-5 returns leave the SPIs masked
++  GicQuiet (FALSE);
+   if (Rc != 0) {
+-    Print (L"adsp: RESULT FAIL at step 4 PAS (rc %d)\n", Rc);
++    Print (L"%a: RESULT FAIL at step 4 PAS (rc %d)\n", S->Tag, Rc);
+     return FALSE;
+   }
+ 
+-  // 6: the ADSP's own SMP2P item 443 "slave-kernel" (read only), bounded by S->WaitMs
+-  Print (L"adsp[6] wait for SMP2P in %u slave-kernel ready (%u ms) ...\n", S->Smp2pIn, S->WaitMs);
++  // 6: remote's SMP2P item "slave-kernel" ready/fatal (read-only), bounded by S->WaitMs
++  Print (L"%a[6] wait for SMP2P in %u slave-kernel ready (%u ms) ...\n", S->Tag, S->Smp2pIn, S->WaitMs);
+   T0 = NowMs ();
+   do {
+     Rc = SlaveKernel (S, &Value, &Entries);
+     if ((Rc != LastRc) || ((Rc == 0) && (Value != Last))) {
+-      Print (L"adsp[6] t+%u ms: rc %d slave-kernel 0x%x\n", (UINT32)(NowMs () - T0), Rc, Rc == 0 ? Value : 0);
++      Print (L"%a[6] t+%u ms: rc %d slave-kernel 0x%x\n", S->Tag, (UINT32)(NowMs () - T0), Rc, Rc == 0 ? Value : 0);
+       LastRc = Rc;
+       Last   = Value;
+     }
+@@ -1388,14 +1388,252 @@
+   LogSmp2p (S, L"end");
+   LogGlink (S, L"end");
+   if ((Rc == 0) && (Value & 2) && !(Value & 1)) {
+-    Print (L"adsp: RESULT PASS: ADSP ready in %u ms\n", (UINT32)(NowMs () - T0));
++    Print (L"%a: RESULT PASS: ready in %u ms\n", S->Tag, (UINT32)(NowMs () - T0));
+     return TRUE;
+   }
+ 
+-  Print (L"adsp: RESULT FAIL at step 6 (%a)\n", (Rc == 0 && (Value & 1)) ? "ADSP fatal" : "no ready bit in time");
++  if ((Rc == 0) && (Value & 1)) {
++    QcomSmem           Smem = { (volatile uint8_t *)SMEM_BASE, SMEM_SIZE };
++    QcomSmemPartition  Part;
++    if (qcom_smem_partition (&Smem, QCOM_SMEM_HOST_APPS, S->Pid, &Part) == 0) {
++      LogCrash (&Smem, &Part);
++    }
++  }
++
++  Print (L"%a: RESULT FAIL at step 6 (%a)\n", S->Tag, (Rc == 0 && (Value & 1)) ? "subsystem fatal" : "no ready bit in time");
+   return FALSE;
+ }
+ 
++STATIC
++VOID
++DumpSmp2pRaw (
++  IN CONST RUAN_SUBSYS  *S
++  )
++{
++  QcomSmem           Smem = { (volatile uint8_t *)SMEM_BASE, SMEM_SIZE };
++  QcomSmemPartition  Part;
++  uint32_t           Off = 0, Size = 0;
++
++  if ((qcom_smem_partition (&Smem, QCOM_SMEM_HOST_APPS, S->Pid, &Part) == 0) &&
++      (qcom_smem_find (&Smem, &Part, S->Smp2pIn, &Off, &Size) == 0) && (Size >= 20))
++  {
++    volatile UINT32  *It = (volatile UINT32 *)(SMEM_BASE + Off);
++    Print (L"%a: smp2p raw[%u] sz=%u: %08x %08x %08x %08x %08x\n", S->Tag, S->Smp2pIn, Size, It[0], It[1], It[2], It[3], It[4]);
++  }
++}
++
++BOOLEAN
++AdspBootRun (
++  VOID
++  )
++{
++  RUAN_CHIPINFO_PROTOCOL  *Ci = NULL;
++  UINT32                  Id  = 0;
++  EFI_STATUS              Status;
++  CONST RUAN_SUBSYS       *S;
++
++  Status = gBS->LocateProtocol (&mChipInfoGuid, NULL, (VOID **)&Ci);
++  if (!EFI_ERROR (Status)) {
++    Status = Ci->GetChipId (Ci, &Id);
++  }
++
++#ifndef RUAN_ADSP_FORCE
++#define RUAN_ADSP_FORCE  0  // 0 = ChargerLib's chip-id rule, 1 = always adsp, 2 = always adsp2 (the -alt images)
++#endif
++  Print (L"adsp: chip id %r 0x%x -> rule says %s, force %d\n", Status, Id, Id == 0x24F ? L"adsp2" : L"adsp", RUAN_ADSP_FORCE);
++  S = (RUAN_ADSP_FORCE == 2 || (RUAN_ADSP_FORCE == 0 && Id == 0x24F)) ? &mAdsp2 : &mAdsp;
++  return BootSubsysRaw (S, "lcx.lvl", "lmx.lvl");
++}
++
++#define MPSS_SMP2P_OUT  428U
++#define IPCC_MPSS_P2P   ((2U << 16) | 2U)  // ruan-live.dts smp2p-modem: mboxes = <0x125 0x02 0x02>
++
++STATIC
++BOOLEAN
++MpssBootRunEx (
++  IN BOOLEAN  PreloadOnly
++  )
++{
++  QcomSmem           Smem = { (volatile uint8_t *)SMEM_BASE, SMEM_SIZE };
++  QcomSmemPartition  Part;
++  QcomSmp2p          P2p;
++  uint32_t           Off = 0, Size = 0;
++  UINT32             Value = 0, Changed = 0, Last = 0xFFFFFFFF;
++  INTN               Rc;
++  BOOLEAN            Ok;
++  QcomRpmhResource   Cx, Mss;
++  uint8_t            *Db;
++  UINT32             Addr[2], Val[2], Us;
++  UINT64             T0;
++
++  Print (L"mpss: raw PAS 4 + smp2p out 428/in 435, \\image\\modem.bNN -> 0x8BC00000 +0xE600000\n");
++  LogSmp2p (&mMpss, L"before");
++  LogGlink (&mMpss, L"before");
++
++  Print (L"mpss[1] AOSS QMP load_state modem on ...\n");
++  QmpLoadState (&mMpss);
++
++  Db = AllocatePool (CMD_DB_SIZE);
++  if (Db == NULL) {
++    Print (L"mpss[2] no memory for cmd-db\n");
++    return FALSE;
++  }
++
++  for (UINTN i = 0; i < CMD_DB_SIZE; i += 4) {
++    *(UINT32 *)(Db + i) = *(volatile UINT32 *)(CMD_DB + i);
++  }
++
++  Rc = qcom_cmd_db_find (Db, CMD_DB_SIZE, "cx.lvl", &Cx);
++  if (Rc == 0) {
++    Rc = qcom_cmd_db_find (Db, CMD_DB_SIZE, "mss.lvl", &Mss);
++  }
++
++  if ((Rc == 0) && ((qcom_rpmh_level_index (&Cx, 384, &Val[0]) != 0) || (qcom_rpmh_level_index (&Mss, 384, &Val[1]) != 0))) {
++    Rc = -4;
++  }
++
++  Print (L"mpss[2] cmd-db rc %d: cx.lvl 0x%x idx %u, mss.lvl 0x%x idx %u (level 384)\n", Rc, Rc ? 0 : Cx.address, Rc ? 0 : Val[0],
++         Rc ? 0 : Mss.address, Rc ? 0 : Val[1]);
++  if (Rc == 0) {
++    Addr[0] = Cx.address;
++    Addr[1] = Mss.address;
++    Rc      = RpmhSend (1, Addr, Val, 2, &Us);
++    Print (L"mpss[2] cx.lvl/mss.lvl vote: rc %d in %u us\n", Rc, Us);
++  }
++
++  FreePool (Db);
++  if (Rc != 0) {
++    return FALSE;
++  }
++
++  Rc = qcom_smem_partition (&Smem, QCOM_SMEM_HOST_APPS, mMpss.Pid, &Part);
++  if (Rc == 0) {
++    Rc = qcom_smem_alloc (&Smem, &Part, MPSS_SMP2P_OUT, QCOM_SMP2P_ITEM_BYTES);
++    Rc = (Rc == QcomSmemExists) ? 0 : Rc;
++  }
++
++  if (Rc == 0) {
++    Rc = qcom_smem_find (&Smem, &Part, MPSS_SMP2P_OUT, &Off, &Size);
++  }
++
++  Print (L"mpss[5] SMEM partition apps<->%u item %u: rc %d off +0x%x sz %u\n", mMpss.Pid, MPSS_SMP2P_OUT, Rc, Rc ? 0 : Off, Rc ? 0 : Size);
++  if (Rc != 0) {
++    return FALSE;
++  }
++
++  qcom_smp2p_init_out (&P2p, (volatile uint32_t *)(SMEM_BASE + Off), 0, (uint16_t)mMpss.Pid);
++  qcom_smp2p_add_entry (&P2p, "master-kernel");
++  Ring (IPCC_MPSS_P2P);
++  Print (L"mpss[5] SMP2P out %u initialized + IPCC 0x%x rung\n", MPSS_SMP2P_OUT, IPCC_MPSS_P2P);
++
++  ZeroMem (mGicMasked, sizeof (mGicMasked));
++  Rc = PasBootEx (&mMpss, PreloadOnly);
++  GicQuiet (FALSE);
++  if (Rc != 0) {
++    Print (L"mpss: RESULT FAIL at step 4 PAS (rc %d)\n", Rc);
++    return FALSE;
++  }
++
++  if (PreloadOnly) {
++    Print (L"mpss: RESULT PRELOAD_OK (awaiting Windows auth_and_reset)\n");
++    return TRUE;
++  }
++
++  Print (L"mpss[6] wait for SMP2P in %u slave-kernel ready (%u ms) ...\n", mMpss.Smp2pIn, mMpss.WaitMs);
++  T0 = NowMs ();
++  do {
++    if ((P2p.in == NULL) && (qcom_smem_find (&Smem, &Part, mMpss.Smp2pIn, &Off, &Size) == 0)) {
++      P2p.in = (volatile uint32_t *)(SMEM_BASE + Off);
++      Print (L"mpss[6] t+%u ms: item %u appeared (%u B)\n", (UINT32)(NowMs () - T0), mMpss.Smp2pIn, Size);
++    }
++
++    if ((P2p.in != NULL) && (qcom_smp2p_service (&P2p, "slave-kernel", &Value, &Changed) != 0)) {
++      Ring (IPCC_MPSS_P2P);
++    }
++
++    if ((P2p.in != NULL) && (Value != Last)) {
++      Print (L"mpss[6] t+%u ms: slave-kernel 0x%x (fatal %u ready %u handover %u)\n", (UINT32)(NowMs () - T0), Value, Value & 1,
++             (Value >> 1) & 1, (Value >> 2) & 1);
++      Last = Value;
++    }
++
++    if (Value & 3) {
++      break;
++    }
++
++    gBS->Stall (5000);
++  } while (NowMs () - T0 < mMpss.WaitMs);
++
++  DumpSmp2pRaw (&mMpss);
++  LogSmp2p (&mMpss, L"end");
++  LogGlink (&mMpss, L"end");
++  LogCrash (&Smem, &Part);
++
++  Ok = (P2p.in != NULL) && (Value & 2) && !(Value & 1);
++  Print (L"mpss: RESULT %a (%u ms)\n", Ok ? "PASS" : ((Value & 1) ? "FAIL fatal" : "FAIL timeout"), (UINT32)(NowMs () - T0));
++  return Ok;
++}
++
++BOOLEAN
++MpssBootRun (
++  VOID
++  )
++{
++  return MpssBootRunEx (FALSE);
++}
++
++BOOLEAN
++MpssPreloadRun (
++  VOID
++  )
++{
++  return MpssBootRunEx (TRUE);
++}
++
++VOID
++MpssWatchRun (
++  IN UINT32  WatchMs
++  )
++{
++  QcomSmem           Smem = { (volatile uint8_t *)SMEM_BASE, SMEM_SIZE };
++  QcomSmemPartition  Part;
++  QcomSmp2p          P2p;
++  uint32_t           Off = 0, Size = 0;
++  UINT32             Last = 0xFFFFFFFFU, Val = 0;
++  UINT64             T0   = NowMs ();
++  INTN               Rc;
++
++  ZeroMem (&P2p, sizeof (P2p));
++  Rc = qcom_smem_partition (&Smem, QCOM_SMEM_HOST_APPS, mMpss.Pid, &Part);
++  if (Rc != 0 || qcom_smem_find (&Smem, &Part, mMpss.Smp2pIn, &Off, &Size) != 0) {
++    Print (L"mpss-watch: no smp2p in %u\n", mMpss.Smp2pIn);
++    return;
++  }
++  P2p.in = (volatile uint32_t *)(SMEM_BASE + Off);
++  if (qcom_smem_find (&Smem, &Part, MPSS_SMP2P_OUT, &Off, &Size) == 0) {
++    P2p.out = (volatile uint32_t *)(SMEM_BASE + Off);
++  }
++  Print (L"mpss-watch: polling smp2p %u for %u ms...\n", mMpss.Smp2pIn, WatchMs);
++  while (NowMs () - T0 < WatchMs) {
++    UINT32  Changed = 0;
++    if (qcom_smp2p_service (&P2p, "slave-kernel", &Val, &Changed) != 0) {
++      Ring (IPCC_MPSS_P2P);
++    }
++    if (Val != Last) {
++      Print (L"mpss-watch: t+%u ms: slave-kernel 0x%x (fatal %u ready %u handover %u)\n",
++             (UINT32)(NowMs () - T0), Val, Val & 1, (Val >> 1) & 1, (Val >> 2) & 1);
++      Last = Val;
++    }
++    if (Val & 1) {
++      break;
++    }
++    gBS->Stall (100000);
++  }
++  LogSmp2p (&mMpss, L"watch-end");
++  LogGlink (&mMpss, L"watch-end");
++  LogCrash (&Smem, &Part);
++}
++
+ // ---- W3: the WLAN DMA streams in pass-through (research/wifi-port.md section 10) ----
+ // ruan-live.dts 26320: qcom,wcn6750 iommus <&apps_smmu 0x1c00 0x1> = streams 0x1c00 and 0x1c01. qcwlan7280 with enableSMMU=0
+ // hands the chip physical addresses, so both streams must reach RAM untranslated (the iPadOS RuanWifi.cpp setupSmmu sequence).
+@@ -1494,3 +1732,111 @@
+   Print (L"adsp-smmu: stream 1801 slot %u bank %u reuse %d ready %d: %a\n", Plan.slot, Plan.bank, Plan.reuse, Plan.bank_ready,
+          Err == NULL ? "ok" : Err);
+ }
++
++#define IPA_REG_BASE         0x03F40000UL
++#define IPA_GSI_BASE         0x03E04000UL
++#define IPA_FLAVOR_0         (IPA_REG_BASE + 0x0000UL)
++#define IPA_SHARED_MEM_SIZE  (IPA_REG_BASE + 0x0040UL)
++#define IPA_GSI_STATUS       (IPA_GSI_BASE + 0x25000UL)
++
++STATIC CONST RUAN_SUBSYS  mIpa = { "ipa", L"IPA", NULL, 15, 0, 0, 0, L"\\image", L"ipa_fws", 0x89E00000, 0x00010000 };
++
++STATIC
++INTN
++IpaBcmVote (
++  IN CONST uint8_t  *Db,
++  IN CONST CHAR8    *Name,
++  IN UINT64         ClkHz,
++  IN UINT32         BusWidth,
++  IN UINT32         Kbps
++  )
++{
++  QcomRpmhResource  Res;
++  INTN              Rc;
++  UINT32            Unit = 0, Width = 0, Us = 0, Cmd;
++  UINT64            Y = 1;
++
++  Rc = qcom_cmd_db_find (Db, CMD_DB_SIZE, Name, &Res);
++  if (Rc != 0) {
++    Print (L"ipa[1] cmd-db %a: rc %d\n", Name, Rc);
++    return Rc;
++  }
++
++  if (Res.aux_length >= 4) {
++    Unit = (UINT32)Res.aux[0] | ((UINT32)Res.aux[1] << 8) | ((UINT32)Res.aux[2] << 16) | ((UINT32)Res.aux[3] << 24);
++  }
++
++  if (Res.aux_length >= 6) {
++    Width = (UINT32)Res.aux[4] | ((UINT32)Res.aux[5] << 8);
++  }
++
++  if (ClkHz > 0) {
++    Y = (Unit > 0) ? ((ClkHz + Unit - 1) / Unit) : 1;
++  } else if (Kbps > 0) {
++    Y = (Unit > 0 && Width > 0 && BusWidth > 0) ? ((((UINT64)Kbps * Width) / BusWidth) * 1000ULL / Unit) : 1;
++  }
++
++  if (Y == 0) {
++    Y = 1;
++  } else if (Y > 0x3FFFULL) {
++    Y = 0x3FFFULL;
++  }
++
++  Cmd = (1U << 30) | (1U << 29) | (UINT32)Y;  // BCM_TCS_CMD(commit=1, valid=1, x=0, y=Y)
++  Rc  = RpmhSend (1, &Res.address, &Cmd, 1, &Us);
++  Print (L"ipa[1] bcm %a: addr 0x%x aux_len %u unit %u width %u vote 0x%x rc %d (%u us)\n", Name, Res.address, Res.aux_length, Unit,
++         Width, Cmd, Rc, Us);
++  return Rc;
++}
++
++BOOLEAN
++IpaFwsBootRun (
++  VOID
++  )
++{
++  uint8_t  *Db;
++  INTN     Ip0Rc, PasRc;
++  UINT32   Flavor0, SharedMemSz, GsiBefore, GsiAfter;
++
++  Print (L"ipa: RPMh IP0/ICC votes + PAS 15 \\image\\ipa_fws.bNN -> 0x89E00000 +0x10000\n");
++  Db = AllocatePool (CMD_DB_SIZE);
++  if (Db == NULL) {
++    Print (L"ipa[1] no memory for cmd-db\n");
++    return FALSE;
++  }
++
++  for (UINTN i = 0; i < CMD_DB_SIZE; i += 4) {
++    *(UINT32 *)(Db + i) = *(volatile UINT32 *)(CMD_DB + i);
++  }
++
++  Ip0Rc = IpaBcmVote (Db, "IP0", 120000000ULL, 0, 0);
++  // all4: shared BCMs left to the UEFI bus driver (raw APPS votes replaced its votes; suspected UEFI resets)
++  // IpaBcmVote (Db, "CN0", 0, 4, 76800);
++  // IpaBcmVote (Db, "SH0", 0, 16, 1200000);
++  // IpaBcmVote (Db, "MC0", 0, 4, 2800000);
++  FreePool (Db);
++
++  if (Ip0Rc != 0) {
++    Print (L"ipa: RESULT FAIL at IP0 vote (rc %d), skipping IPA MMIO\n", Ip0Rc);
++    return FALSE;
++  }
++
++  gBS->Stall (1000);
++  Flavor0     = MmioRead32 (IPA_FLAVOR_0);
++  SharedMemSz = MmioRead32 (IPA_SHARED_MEM_SIZE);
++  GsiBefore   = MmioRead32 (IPA_GSI_STATUS);
++  Print (L"ipa[2] pre-PAS: FLAVOR_0 0x%08x SHARED_MEM_SIZE 0x%08x GSI_STATUS 0x%08x (ENABLED=%u)\n", Flavor0, SharedMemSz, GsiBefore,
++         GsiBefore & 1U);
++
++  ZeroMem (mGicMasked, sizeof (mGicMasked));
++  PasRc = PasBootEx (&mIpa, FALSE);
++  GicQuiet (FALSE);
++  if (PasRc != 0) {
++    Print (L"ipa: RESULT FAIL at PAS 15 (rc %d)\n", PasRc);
++    return FALSE;
++  }
++
++  GsiAfter = MmioRead32 (IPA_GSI_STATUS);
++  Print (L"ipa[3] post-PAS: GSI_STATUS 0x%08x (ENABLED=%u)\n", GsiAfter, GsiAfter & 1U);
++  return (GsiAfter & 1U) != 0;
++}
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/WifiWpss.h uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/WifiWpss.h
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/WifiWpss.h	2026-12-04 23:13:49.197565950 +0530
++++ uefi-all/Platforms/Xiaomi/ruanPkg/Applications/RuanTest/WifiWpss.h	2026-12-10 02:03:53.578670017 +0530
+@@ -14,6 +14,22 @@
+   VOID
+   );
+ 
++// M1 (research/modem-5g.md): boot MPSS (PAS 4) with the raw-SMC path (no PILDxe), wait up to 12 s for SMP2P 435 slave-kernel ready.
++BOOLEAN
++MpssBootRun (
++  VOID
++  );
++
++BOOLEAN
++MpssPreloadRun (
++  VOID
++  );
++
++VOID
++MpssWatchRun (
++  IN UINT32  WatchMs
++  );
++
+ // W3: WLAN SMMU streams 0x1c00/0x1c01 to the pass-through bank (ruan.cfg wifi_smmu=1)
+ VOID
+ WifiSmmuBypass (
+@@ -26,4 +42,10 @@
+   VOID
+   );
+ 
++// IPA a1-0 + a1-1: IP0/ICC RPMh BCM votes + PAS 15 ipa_fws + GSI_STATUS check
++BOOLEAN
++IpaFwsBootRun (
++  VOID
++  );
++
+ #endif
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Platforms/Xiaomi/ruanPkg/Library/MemoryMapLib/MemoryMapLib.c uefi-all/Platforms/Xiaomi/ruanPkg/Library/MemoryMapLib/MemoryMapLib.c
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/Library/MemoryMapLib/MemoryMapLib.c	2026-12-05 00:48:08.524272161 +0530
++++ uefi-all/Platforms/Xiaomi/ruanPkg/Library/MemoryMapLib/MemoryMapLib.c	2026-12-10 02:03:35.866670191 +0530
+@@ -15,7 +15,10 @@
+   {"CPUCP FW",          0x80B00000, 0x00100000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"Chip Info",         0x80C00000, 0x00001000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"WLAN FW",           0x82A00000, 0x00C00000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+-  {"PIL Reserved",      0x84B00000, 0x1C900000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
++  {"PIL Cam/WPSS/Vid",  0x84B00000, 0x02800000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
++  {"PIL CDSP/IPA/ZAP",  0x89400000, 0x00A20000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
++  {"PIL MPSS/ADSP",     0x8BC00000, 0x10F00000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
++  {"RMTFS (modem EFS)", 0x9F000000, 0x00800000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},  // ruanipab IPAB_RMTFS_PA, hyp-assigned to MSS: never Windows RAM
+   {"Display Demura",    0xA1400000, 0x02B00000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
+   {"DBI Dump",          0xA6000000, 0x00F00000, NoHob,  MMAP_IO, INITIALIZED, Conv,   UNCACHED_UNBUFFERED_XN},
+   {"Global Sync",       0xA6F00000, 0x00100000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+@@ -30,20 +33,19 @@
+   {"Sched Heap",        0xA76D9000, 0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
+   {"FV Region",         0xA7AD9000, 0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
+   {"UEFI RESV",         0xA7ED9000, 0x00127000, AddMem, SYS_MEM, SYS_MEM_CAP, BsData, WRITE_BACK_XN},
+-  {"Kernel",            0xA8000000, 0x10000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+   {"Display Reserved",  0xB8000000, 0x02B00000, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH_XN},
+-  {"OEM VM",            0xBB000000, 0x05000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+-  {"MTE Reserved",      0xC0000000, 0x20000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+-  {"VM PIL",            0xE0000000, 0x05700000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
++  {"GPU VRAM",          0xC0000000, 0x20000000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},  // 512 MiB contiguous <4G dedicated GPU VRAM
++  {"CPUSYS VM",         0xE0600000, 0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
++  {"TrustUI VM",        0xE0B00000, 0x00100000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
++  {"TrustUI IO",        0xE55F3000, 0x0010D000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+   {"TZ STATS",          0xE8800000, 0x00100000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"TAGS",              0xE8900000, 0x00680000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"QTEE",              0xE8F80000, 0x00500000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"TZApps Front",      0xE9480000, 0x00B80000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+-  {"TZApps Reserved",   0xEA000000, 0x07400000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+-  {"XNU Payload",       0xF4000000, 0x03FFF000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
++  {"TZApps Reserved",   0xEA000000, 0x00700000, AddMem, MEM_RES, UNCACHEABLE, Reserv, UNCACHED_UNBUFFERED_XN},
+   {"USB UCSI Temp",     0xF7FFF000, 0x00001000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, UNCACHED_UNBUFFERED_XN},  // ruan A4: UCSI mailbox, same attrs as lisa/renoir (MEM_RES -> ACPI.sys AV 0x7E)
+   {"DXE Heap",          0xF8000000, 0x07C00000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv,   WRITE_BACK_XN},
+-  {"HYP Reserved",      0x830000000,0x10000000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
++  {"HYP Reserved",      0x83FC00000,0x00400000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK_XN},
+ 
+   // Other Memory Regions
+   {"IMEM Base",          0x14680000, 0x0002A000, NoHob,  MMAP_IO, INITIALIZED, Conv, NS_DEVICE},
+@@ -57,6 +59,7 @@
+   {"PRNG_CFG_PRNG",      0x010C0000, 0x0000C000, AddDev, MMAP_IO, UNCACHEABLE, MmIO, NS_DEVICE},
+   {"CRYPTO0 CRYPTO",     0x01DC0000, 0x00040000, AddDev, MMAP_IO, UNCACHEABLE, MmIO, NS_DEVICE},
+   {"TCSR_TCSR_REGS",     0x01FC0000, 0x00030000, AddDev, MMAP_IO, UNCACHEABLE, MmIO, NS_DEVICE},
++  {"IPA",                0x03E00000, 0x00200000, AddDev, MMAP_IO, UNCACHEABLE, MmIO, NS_DEVICE},
+   {"PERIPH_SS",          0x08800000, 0x00100000, AddDev, MMAP_IO, UNCACHEABLE, MmIO, NS_DEVICE},
+   {"USB",                0x0A600000, 0x00200000, AddDev, MMAP_IO, UNCACHEABLE, MmIO, NS_DEVICE},
+   {"AOSS",               0x0B000000, 0x04000000, AddDev, MMAP_IO, UNCACHEABLE, MmIO, NS_DEVICE},
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Platforms/Xiaomi/ruanPkg/ruan.fdf uefi-all/Platforms/Xiaomi/ruanPkg/ruan.fdf
+--- uefi-ucsi/Platforms/Xiaomi/ruanPkg/ruan.fdf	2026-12-05 00:29:28.881598827 +0530
++++ uefi-all/Platforms/Xiaomi/ruanPkg/ruan.fdf	2026-12-10 01:21:19.551321632 +0530
+@@ -93,7 +93,7 @@
+   # ACPI
+   INF MdeModulePkg/Universal/Acpi/AcpiTableDxe/AcpiTableDxe.inf
+   INF MdeModulePkg/Universal/Acpi/AcpiPlatformDxe/AcpiPlatformDxe.inf
+-  INF RuleOverride = ACPITABLE ruan/AcpiTablesUCSI.inf
++  INF RuleOverride = ACPITABLE ruan/AcpiTablesALL.inf
+ 
+   # UEFI Shell
+   INF ShellPkg/Application/Shell/Shell.inf
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesALL.inf uefi-all/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesALL.inf
+--- uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesALL.inf	1970-01-01 05:30:00.000000000 +0530
++++ uefi-all/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesALL.inf	2026-12-10 06:25:15.171087078 +0530
+@@ -0,0 +1,14 @@
++[Defines]
++  INF_VERSION                    = 0x00010005
++  BASE_NAME                      = AcpiTablesALL
++  FILE_GUID                      = 7E374E25-8E01-4FEE-87F2-390C23C606CD
++  MODULE_TYPE                    = USER_DEFINED
++  VERSION_STRING                 = 1.0
++
++[Binaries]
++  ASL|DSDT_ALL.aml
++  ASL|APIC.aml
++  ASL|FACP.aml
++  ASL|GTDT.aml
++  ASL|PPTT.aml
++  ASL|SPCR.aml
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesMPSS.inf uefi-all/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesMPSS.inf
+--- uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesMPSS.inf	1970-01-01 05:30:00.000000000 +0530
++++ uefi-all/Silicium-ACPI/Platforms/Xiaomi/ruan/AcpiTablesMPSS.inf	2026-12-07 03:41:13.504989878 +0530
+@@ -0,0 +1,14 @@
++[Defines]
++  INF_VERSION                    = 0x00010005
++  BASE_NAME                      = AcpiTablesMPSS
++  FILE_GUID                      = 7E374E25-8E01-4FEE-87F2-390C23C606CD
++  MODULE_TYPE                    = USER_DEFINED
++  VERSION_STRING                 = 1.0
++
++[Binaries]
++  ASL|DSDT_MPSS.aml
++  ASL|APIC.aml
++  ASL|FACP.aml
++  ASL|GTDT.aml
++  ASL|PPTT.aml
++  ASL|SPCR.aml
+Binary files uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/DBG2.aml and uefi-all/Silicium-ACPI/Platforms/Xiaomi/ruan/DBG2.aml differ
+diff -ruN -x Build -x '*.img' -x '*.bak' -x __pycache__ -x .git -x Conf -x '*.pyc' -x '*.orig' -x '*.pre-smbios' uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/DBG2.dsl uefi-all/Silicium-ACPI/Platforms/Xiaomi/ruan/DBG2.dsl
+--- uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/DBG2.dsl	1970-01-01 05:30:00.000000000 +0530
++++ uefi-all/Silicium-ACPI/Platforms/Xiaomi/ruan/DBG2.dsl	2026-12-10 04:35:04.525707756 +0530
+@@ -0,0 +1,231 @@
++/*
++ * Intel ACPI Component Architecture
++ * AML/ASL+ Disassembler version 20250404 (64-bit version)
++ * Copyright (c) 2000 - 2025 Intel Corporation
++ * 
++ * Disassembly of /DATA/tank/ruan-win/uefi-all/Silicium-ACPI/Platforms/Xiaomi/ruan/DBG2.aml
++ *
++ * ACPI Data Table [DBG2]
++ *
++ * Format: [HexOffset DecimalOffset ByteLength]  FieldName : FieldValue (in hex)
++ */
++
++[000h 0000 004h]                   Signature : "DBG2"    [Debug Port Table type 2]
++[004h 0004 004h]                Table Length : 00000330
++[008h 0008 001h]                    Revision : 01
++[009h 0009 001h]                    Checksum : B1
++[00Ah 0010 006h]                      Oem ID : "QCOM  "
++[010h 0016 008h]                Oem Table ID : "QCOMEDK2"
++[018h 0024 004h]                Oem Revision : 00007325
++[01Ch 0028 004h]             Asl Compiler ID : "QCOM"
++[020h 0032 004h]       Asl Compiler Revision : 00000001
++
++[024h 0036 004h]                 Info Offset : 0000002C
++[028h 0040 004h]                  Info Count : 00000004
++
++[02Ch 0044 001h]                    Revision : 01
++[02Dh 0045 002h]                      Length : 0046
++[02Fh 0047 001h]              Register Count : 01
++[030h 0048 002h]             Namepath Length : 000A
++[032h 0050 002h]             Namepath Offset : 0026
++[034h 0052 002h]             OEM Data Length : 0000 [Optional field not present]
++[036h 0054 002h]             OEM Data Offset : 0000 [Optional field not present]
++[038h 0056 002h]                   Port Type : 8000
++[03Ah 0058 002h]                Port Subtype : 0013
++[03Ch 0060 002h]                    Reserved : 0000
++[03Eh 0062 002h]         Base Address Offset : 0016
++[040h 0064 002h]         Address Size Offset : 0022
++
++[042h 0066 00Ch]       Base Address Register : [Generic Address Structure]
++[042h 0066 001h]                    Space ID : 00 [SystemMemory]
++[043h 0067 001h]                   Bit Width : 20
++[044h 0068 001h]                  Bit Offset : 00
++[045h 0069 001h]        Encoded Access Width : 20 [Unknown Width Encoding]
++[046h 0070 008h]                     Address : 0000000000994000
++
++[04Eh 0078 004h]                Address Size : 00001000
++
++[052h 0082 00Ah]                    Namepath : "\_SB.UARD"
++
++[072h 0114 001h]                    Revision : 01
++[073h 0115 002h]                      Length : 00EA
++[075h 0117 001h]              Register Count : 02
++[076h 0118 002h]             Namepath Length : 000A
++[078h 0120 002h]             Namepath Offset : 0036
++[07Ah 0122 002h]             OEM Data Length : 0094
++[07Ch 0124 002h]             OEM Data Offset : 0056
++[07Eh 0126 002h]                   Port Type : 8003
++[080h 0128 002h]                Port Subtype : 5143
++[082h 0130 002h]                    Reserved : 0000
++[084h 0132 002h]         Base Address Offset : 0016
++[086h 0134 002h]         Address Size Offset : 002E
++
++[088h 0136 00Ch]       Base Address Register : [Generic Address Structure]
++[088h 0136 001h]                    Space ID : 00 [SystemMemory]
++[089h 0137 001h]                   Bit Width : 20
++[08Ah 0138 001h]                  Bit Offset : 00
++[08Bh 0139 001h]        Encoded Access Width : 20 [Unknown Width Encoding]
++[08Ch 0140 008h]                     Address : 000000000A600000
++
++
++[094h 0148 00Ch]       Base Address Register : [Generic Address Structure]
++[094h 0148 001h]                    Space ID : 00 [SystemMemory]
++[095h 0149 001h]                   Bit Width : 20
++[096h 0150 001h]                  Bit Offset : 00
++[097h 0151 001h]        Encoded Access Width : 20 [Unknown Width Encoding]
++[098h 0152 008h]                     Address : 000000000A600000
++
++[0A0h 0160 004h]                Address Size : 000FFFFF
++[0A4h 0164 004h]                Address Size : 00001000
++
++[0A8h 0168 00Ah]                    Namepath : "\_SB.UFN0"
++[056h 0086 094h]                    OEM Data : 01 EA 00 02 0A 00 36 00 94 00 56 00 03 80 43 51 /* ......6...V...CQ */\
++/* 066h 0102  16 */                            00 00 16 00 2E 00 00 20 00 20 00 00 60 0A 00 00 /* ....... . ..`... */\
++/* 076h 0118  16 */                            00 00 00 20 00 20 00 00 60 0A 00 00 00 00 FF FF /* ... . ..`....... */\
++/* 086h 0134  16 */                            0F 00 00 10 00 00 5C 5F 53 42 2E 55 46 4E 30 00 /* ......\_SB.UFN0. */\
++/* 096h 0150  16 */                            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 /* ................ */\
++/* 0A6h 0166  16 */                            00 00 00 00 00 00 05 00 00 00 32 58 49 46 03 00 /* ..........2XIF.. */\
++/* 0B6h 0182  16 */                            00 00 00 02 00 00 00 C7 00 00 F8 FF FF FF 00 00 /* ................ */\
++/* 0C6h 0198  16 */                            00 00 00 02 00 00 10 88 0F 00 00 00 00 00 00 00 /* ................ */\
++/* 0D6h 0214  16 */                            10 10 00 02 00 00 B4 88 0F 00 00 00 00 00 EB 0D /* ................ */\
++/* 0E6h 0230   4 */                            00 00 00 00                                     /* .... */\
++
++[15Ch 0348 001h]                    Revision : 01
++[15Dh 0349 002h]                      Length : 00EA
++[15Fh 0351 001h]              Register Count : 02
++[160h 0352 002h]             Namepath Length : 000A
++[162h 0354 002h]             Namepath Offset : 0036
++[164h 0356 002h]             OEM Data Length : 0094
++[166h 0358 002h]             OEM Data Offset : 0056
++[168h 0360 002h]                   Port Type : 8003
++[16Ah 0362 002h]                Port Subtype : 5143
++[16Ch 0364 002h]                    Reserved : 0000
++[16Eh 0366 002h]         Base Address Offset : 0016
++[170h 0368 002h]         Address Size Offset : 002E
++
++[172h 0370 00Ch]       Base Address Register : [Generic Address Structure]
++[172h 0370 001h]                    Space ID : 00 [SystemMemory]
++[173h 0371 001h]                   Bit Width : 20
++[174h 0372 001h]                  Bit Offset : 00
++[175h 0373 001h]        Encoded Access Width : 20 [Unknown Width Encoding]
++[176h 0374 008h]                     Address : 0000000008C00000
++
++
++[17Eh 0382 00Ch]       Base Address Register : [Generic Address Structure]
++[17Eh 0382 001h]                    Space ID : 00 [SystemMemory]
++[17Fh 0383 001h]                   Bit Width : 20
++[180h 0384 001h]                  Bit Offset : 00
++[181h 0385 001h]        Encoded Access Width : 20 [Unknown Width Encoding]
++[182h 0386 008h]                     Address : 0000000008C00000
++
++[18Ah 0394 004h]                Address Size : 000FFFFF
++[18Eh 0398 004h]                Address Size : 00001000
++
++[192h 0402 00Ah]                    Namepath : "\_SB.USB1"
++[056h 0086 094h]                    OEM Data : 01 EA 00 02 0A 00 36 00 94 00 56 00 03 80 43 51 /* ......6...V...CQ */\
++/* 066h 0102  16 */                            00 00 16 00 2E 00 00 20 00 20 00 00 C0 08 00 00 /* ....... . ...... */\
++/* 076h 0118  16 */                            00 00 00 20 00 20 00 00 C0 08 00 00 00 00 FF FF /* ... . .......... */\
++/* 086h 0134  16 */                            0F 00 00 10 00 00 5C 5F 53 42 2E 55 53 42 31 00 /* ......\_SB.USB1. */\
++/* 096h 0150  16 */                            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 /* ................ */\
++/* 0A6h 0166  16 */                            00 00 00 00 00 00 05 00 00 00 32 58 49 46 03 00 /* ..........2XIF.. */\
++/* 0B6h 0182  16 */                            00 00 00 02 00 00 00 C7 00 00 F8 FF FF FF 00 00 /* ................ */\
++/* 0C6h 0198  16 */                            00 00 00 02 00 00 10 88 0F 00 00 00 00 00 00 00 /* ................ */\
++/* 0D6h 0214  16 */                            10 10 00 02 00 00 B4 88 0F 00 00 00 00 00 EB 0D /* ................ */\
++/* 0E6h 0230   4 */                            00 00 00 00                                     /* .... */\
++
++[246h 0582 001h]                    Revision : 01
++[247h 0583 002h]                      Length : 00EA
++[249h 0585 001h]              Register Count : 02
++[24Ah 0586 002h]             Namepath Length : 000A
++[24Ch 0588 002h]             Namepath Offset : 0036
++[24Eh 0590 002h]             OEM Data Length : 0094
++[250h 0592 002h]             OEM Data Offset : 0056
++[252h 0594 002h]                   Port Type : 8003
++[254h 0596 002h]                Port Subtype : 5143
++[256h 0598 002h]                    Reserved : 0000
++[258h 0600 002h]         Base Address Offset : 0016
++[25Ah 0602 002h]         Address Size Offset : 002E
++
++[25Ch 0604 00Ch]       Base Address Register : [Generic Address Structure]
++[25Ch 0604 001h]                    Space ID : 00 [SystemMemory]
++[25Dh 0605 001h]                   Bit Width : 20
++[25Eh 0606 001h]                  Bit Offset : 00
++[25Fh 0607 001h]        Encoded Access Width : 20 [Unknown Width Encoding]
++[260h 0608 008h]                     Address : 000000000A600000
++
++
++[268h 0616 00Ch]       Base Address Register : [Generic Address Structure]
++[268h 0616 001h]                    Space ID : 00 [SystemMemory]
++[269h 0617 001h]                   Bit Width : 20
++[26Ah 0618 001h]                  Bit Offset : 00
++[26Bh 0619 001h]        Encoded Access Width : 20 [Unknown Width Encoding]
++[26Ch 0620 008h]                     Address : 000000000A600000
++
++[274h 0628 004h]                Address Size : 000FFFFF
++[278h 0632 004h]                Address Size : 00001000
++
++[27Ch 0636 00Ah]                    Namepath : "\_SB.UFN0"
++[056h 0086 094h]                    OEM Data : 01 EA 00 02 0A 00 36 00 94 00 56 00 03 80 43 51 /* ......6...V...CQ */\
++/* 066h 0102  16 */                            00 00 16 00 2E 00 00 20 00 20 00 00 60 0A 00 00 /* ....... . ..`... */\
++/* 076h 0118  16 */                            00 00 00 20 00 20 00 00 60 0A 00 00 00 00 FF FF /* ... . ..`....... */\
++/* 086h 0134  16 */                            0F 00 00 10 00 00 5C 5F 53 42 2E 55 46 4E 30 00 /* ......\_SB.UFN0. */\
++/* 096h 0150  16 */                            00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 /* ................ */\
++/* 0A6h 0166  16 */                            00 00 00 00 00 00 05 00 00 00 32 58 49 46 03 00 /* ..........2XIF.. */\
++/* 0B6h 0182  16 */                            00 00 00 02 00 00 04 C7 00 00 FF E1 FF FF 00 00 /* ................ */\
++/* 0C6h 0198  16 */                            00 00 00 01 00 00 10 88 0F 00 00 00 00 00 00 00 /* ................ */\
++/* 0D6h 0214  16 */                            10 10 00 02 00 00 B4 88 0F 00 00 00 00 00 EB 0D /* ................ */\
++/* 0E6h 0230   4 */                            00 00 00 00                                     /* .... */\
++
++Raw Table Data: Length 816 (0x330)
++
++    0000: 44 42 47 32 30 03 00 00 01 B1 51 43 4F 4D 20 20  // DBG20.....QCOM  
++    0010: 51 43 4F 4D 45 44 4B 32 25 73 00 00 51 43 4F 4D  // QCOMEDK2%s..QCOM
++    0020: 01 00 00 00 2C 00 00 00 04 00 00 00 01 46 00 01  // ....,........F..
++    0030: 0A 00 26 00 00 00 00 00 00 80 13 00 00 00 16 00  // ..&.............
++    0040: 22 00 00 20 00 20 00 40 99 00 00 00 00 00 00 10  // ".. . .@........
++    0050: 00 00 5C 5F 53 42 2E 55 41 52 44 00 00 00 00 00  // ..\_SB.UARD.....
++    0060: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0070: 00 00 01 EA 00 02 0A 00 36 00 94 00 56 00 03 80  // ........6...V...
++    0080: 43 51 00 00 16 00 2E 00 00 20 00 20 00 00 60 0A  // CQ....... . ..`.
++    0090: 00 00 00 00 00 20 00 20 00 00 60 0A 00 00 00 00  // ..... . ..`.....
++    00A0: FF FF 0F 00 00 10 00 00 5C 5F 53 42 2E 55 46 4E  // ........\_SB.UFN
++    00B0: 30 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // 0...............
++    00C0: 00 00 00 00 00 00 00 00 05 00 00 00 32 58 49 46  // ............2XIF
++    00D0: 03 00 00 00 00 02 00 00 00 C7 00 00 F8 FF FF FF  // ................
++    00E0: 00 00 00 00 00 02 00 00 10 88 0F 00 00 00 00 00  // ................
++    00F0: 00 00 10 10 00 02 00 00 B4 88 0F 00 00 00 00 00  // ................
++    0100: EB 0D 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0110: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0120: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0130: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0140: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0150: 00 00 00 00 00 00 00 00 43 42 53 55 01 EA 00 02  // ........CBSU....
++    0160: 0A 00 36 00 94 00 56 00 03 80 43 51 00 00 16 00  // ..6...V...CQ....
++    0170: 2E 00 00 20 00 20 00 00 C0 08 00 00 00 00 00 20  // ... . ......... 
++    0180: 00 20 00 00 C0 08 00 00 00 00 FF FF 0F 00 00 10  // . ..............
++    0190: 00 00 5C 5F 53 42 2E 55 53 42 31 00 00 00 00 00  // ..\_SB.USB1.....
++    01A0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    01B0: 00 00 05 00 00 00 32 58 49 46 03 00 00 00 00 02  // ......2XIF......
++    01C0: 00 00 00 C7 00 00 F8 FF FF FF 00 00 00 00 00 02  // ................
++    01D0: 00 00 10 88 0F 00 00 00 00 00 00 00 10 10 00 02  // ................
++    01E0: 00 00 B4 88 0F 00 00 00 00 00 EB 0D 00 00 00 00  // ................
++    01F0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0200: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0210: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0220: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0230: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 01 00  // ................
++    0240: 00 00 43 42 53 55 01 EA 00 02 0A 00 36 00 94 00  // ..CBSU......6...
++    0250: 56 00 03 80 43 51 00 00 16 00 2E 00 00 20 00 20  // V...CQ....... . 
++    0260: 00 00 60 0A 00 00 00 00 00 20 00 20 00 00 60 0A  // ..`...... . ..`.
++    0270: 00 00 00 00 FF FF 0F 00 00 10 00 00 5C 5F 53 42  // ............\_SB
++    0280: 2E 55 46 4E 30 00 00 00 00 00 00 00 00 00 00 00  // .UFN0...........
++    0290: 00 00 00 00 00 00 00 00 00 00 00 00 05 00 00 00  // ................
++    02A0: 32 58 49 46 03 00 00 00 00 02 00 00 04 C7 00 00  // 2XIF............
++    02B0: FF E1 FF FF 00 00 00 00 00 01 00 00 10 88 0F 00  // ................
++    02C0: 00 00 00 00 00 00 10 10 00 02 00 00 B4 88 0F 00  // ................
++    02D0: 00 00 00 00 EB 0D 00 00 00 00 00 00 00 00 00 00  // ................
++    02E0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    02F0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0300: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0310: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00  // ................
++    0320: 00 00 00 00 00 00 00 00 00 00 00 00 43 42 53 55  // ............CBSU
+Binary files uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/DSDT_ALL.aml and uefi-all/Silicium-ACPI/Platforms/Xiaomi/ruan/DSDT_ALL.aml differ
+Binary files uefi-ucsi/Silicium-ACPI/Platforms/Xiaomi/ruan/DSDT_MPSS.aml and uefi-all/Silicium-ACPI/Platforms/Xiaomi/ruan/DSDT_MPSS.aml differ

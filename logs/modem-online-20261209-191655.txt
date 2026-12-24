@@ -1,0 +1,89 @@
+19:18:26 windows up after 50 s
+00:57:53.280 --- start
+00:58:06.378 EFS disk 5: IsOffline=False IsReadOnly=False
+00:58:07.170 IOCTL_RUAN_BOOT_MPSS ok=1 err=0
+19:12:34.212 --- start
+19:18:47 --- t+20 s
+SmemOk=1 428=0x0 435(f=1)=0x6
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 86: send rc=7
+    TLV 0x01 len 1: 00 
+[UIM Get Card Status] msg 0x002f -> node 0 port 73: send rc=7
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 70: send rc=7
+    TLV 0x01 len 2: a4 08 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 70: send rc=7
+    TLV 0x01 len 6: 01 01 01 02 01 08 
+    TLV 0x10 len 1: 01 
+[DMS Get Band Capabilities] msg 0x0045 -> node 0 port 86: send rc=7
+    TLV 0x01 len 8: 80 01 e8 0c 00 00 02 00 
+    TLV 0x10 len 8: 95 00 00 08 80 01 00 00 
+19:19:08 --- t+40 s
+SmemOk=1 428=0x0 435(f=1)=0x6
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 86: send rc=7
+    TLV 0x01 len 1: 00 
+[UIM Get Card Status] msg 0x002f -> node 0 port 73: send rc=7
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 70: send rc=7
+    TLV 0x01 len 2: 80 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 70: send rc=7
+    TLV 0x01 len 6: 02 01 02 00 01 00 
+[DMS Get Band Capabilities] msg 0x0045 -> node 0 port 86: send rc=7
+    TLV 0x01 len 8: 80 01 e8 0c 00 00 02 00 
+    TLV 0x10 len 8: 95 00 00 08 80 01 00 00 
+19:19:28 --- t+60 s
+SmemOk=1 428=0x0 435(f=1)=0x6
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 86: send rc=7
+    TLV 0x01 len 1: 00 
+[UIM Get Card Status] msg 0x002f -> node 0 port 73: send rc=7
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 70: send rc=7
+    TLV 0x01 len 2: b6 08 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 70: send rc=7
+    TLV 0x01 len 6: 03 02 02 02 01 08 
+    TLV 0x10 len 1: 00 
+[DMS Get Band Capabilities] msg 0x0045 -> node 0 port 86: send rc=7
+    TLV 0x01 len 8: 80 01 e8 0c 00 00 02 00 
+    TLV 0x10 len 8: 95 00 00 08 80 01 00 00 
+19:19:49 --- t+80 s
+SmemOk=1 428=0x0 435(f=1)=0x6
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 86: send rc=7
+    TLV 0x01 len 1: 00 
+[UIM Get Card Status] msg 0x002f -> node 0 port 73: send rc=7
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 70: send rc=7
+    TLV 0x01 len 2: b9 08 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 70: send rc=7
+    TLV 0x01 len 6: 03 02 02 02 01 08 
+    TLV 0x10 len 1: 00 
+[DMS Get Band Capabilities] msg 0x0045 -> node 0 port 86: send rc=7
+    TLV 0x01 len 8: 80 01 e8 0c 00 00 02 00 
+    TLV 0x10 len 8: 95 00 00 08 80 01 00 00 
+19:20:10 --- t+100 s
+SmemOk=1 428=0x0 435(f=1)=0x6
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 86: send rc=7
+    TLV 0x01 len 1: 00 
+[UIM Get Card Status] msg 0x002f -> node 0 port 73: send rc=7
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 70: send rc=7
+    TLV 0x01 len 2: 00 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 70: send rc=7
+    TLV 0x01 len 6: 01 02 01 00 01 0c 
+    TLV 0x10 len 1: 01 
+[DMS Get Band Capabilities] msg 0x0045 -> node 0 port 86: send rc=7
+    TLV 0x01 len 8: 80 01 e8 0c 00 00 02 00 
+    TLV 0x10 len 8: 95 00 00 08 80 01 00 00 
+19:20:31 --- t+120 s
+SmemOk=1 428=0x0 435(f=1)=0x6
+Crash421 (size 256): SFR Init: wdog or kernel error suspected.
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 86: send rc=7
+    TLV 0x01 len 1: 00 
+[UIM Get Card Status] msg 0x002f -> node 0 port 73: send rc=7
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 70: send rc=7
+    TLV 0x01 len 2: 00 00 
+[NAS Get Serving System] msg 0x0024 -> node 0 port 70: send rc=7
+    TLV 0x01 len 6: 01 02 01 00 01 0c 
+    TLV 0x10 len 1: 01 
+[DMS Get Band Capabilities] msg 0x0045 -> node 0 port 86: send rc=7
+    TLV 0x01 len 8: 80 01 e8 0c 00 00 02 00 
+    TLV 0x10 len 8: 95 00 00 08 80 01 00 00 
+19:20:31 done

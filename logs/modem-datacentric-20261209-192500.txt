@@ -1,0 +1,10 @@
+[ 0] LTE srv 0/true 0  SIM-reject 1  NR5G srv 2/true 2  
+[ 1] LTE srv 0/true 0  SIM-reject 1  NR5G srv 2/true 2  
+[ 2] LTE srv 0/true 0  SIM-reject 1  NR5G srv 2/true 2  
+[ 3] LTE srv 0/true 0  SIM-reject 1  NR5G srv 2/true 2  
+[ 4] LTE srv 0/true 0  SIM-reject 1  NR5G srv 2/true 2  
+[ 5] LTE srv 0/true 0  SIM-reject 1  NR5G srv 2/true 2  
+[ 6] LTE srv 0/true 0  SIM-reject 1  NR5G srv 2/true 2  
+[ 7] LTE srv 0/true 0  SIM-reject 1  NR5G srv 2/true 2  
+[ 8] LTE srv 0/true 0  SIM-reject 1  NR5G srv 2/true 2  
+[ 9] LTE srv 0/true 0  SIM-reject 1  NR5G srv 2/true 2  

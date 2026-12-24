@@ -1,0 +1,59 @@
+;
+; ruanbtprobe.inf - ruan READ-ONLY Bluetooth UART state probe (GCC SE5 clock, TLMM BT pins, SE5 GENI regs). windows/drivers/ruanbtprobe.
+; Root-enumerated: devcon install ruanbtprobe.inf Root\RuanBtProbe. Every device start samples 3 s into
+; HKLM\SYSTEM\CurrentControlSet\Services\ruanbtprobe\Parameters\Log. No register writes.
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = ruanbtprobe.cat
+DriverVer   = 12/09/2026,1.0.0.1
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 13
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruanbtprobe.sys = 1
+
+[Manufacturer]
+%Mfg% = Std, NTarm64.10.0...16299
+
+[Std.NTarm64.10.0...16299]
+%Desc% = Probe_Inst, Root\RuanBtProbe
+
+[Probe_Inst.NT]
+CopyFiles = Probe_Files
+
+[Probe_Files]
+ruanbtprobe.sys
+
+[Probe_Inst.NT.Services]
+AddService = ruanbtprobe, 0x00000002, Probe_Svc
+
+[Probe_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %13%\ruanbtprobe.sys
+AddReg        = Probe_Svc_AddReg
+
+[Probe_Svc_AddReg]
+HKR,Parameters,,0x00000010
+
+[Probe_Inst.NT.Wdf]
+KmdfService = ruanbtprobe, Probe_Wdf
+
+[Probe_Wdf]
+KmdfLibraryVersion = 1.33
+
+[Strings]
+Mfg  = "ruan"
+Disk = "ruanbtprobe install disk"
+Desc = "ruan BT UART state probe (read-only)"

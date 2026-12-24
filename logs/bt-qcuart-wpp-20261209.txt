@@ -1,0 +1,71 @@
+The command completed successfully.
+Microsoft PnP Utility
+
+Disabling device:          ACPI\QCOM0A6B\2&daba3ff&0
+Device disabled successfully.
+
+Microsoft PnP Utility
+
+Enabling device:          ACPI\QCOM0A6B\2&daba3ff&0
+Device enabled successfully.
+
+The command completed successfully.
+tracefmt.exe : WPPFMT : error : 0x2 loading Z:\b\WP\UART\rel\10.8\ARM64\Release\qcuart7280.pdb.
+At C:\ruan\btprobe\qcuart-wpp.ps1:8 char:1
++ & C:\ruan\btprobe\tracefmt.exe $etl -o C:\ruan\qcuart-fmt.txt -nosumm ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WPPFMT : error ...qcuart7280.pdb.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Setting log file to: C:\ruan\qcuart.etl
+Examining C:\ruan\btprobe\default.tmf for message formats,  none found, file not found
+Searching for TMF files on path: C:\Windows\system32
+Logfile C:\ruan\qcuart.etl:
+	OS version  		10.0.26100  (Currently running on 10.0.26100)
+	Start Time  		2026-12-09-23:10:57.670
+	End Time    		2026-12-09-23:11:07.803
+	Timezone is 		@tzres.dll,-492 (Bias is -330mins)
+	BufferSize           	8192 B
+	Maximum File Size    	0 MB
+	Buffers  Written     	2
+	Logger Mode Settings	(0) Logfile Mode is not set
+	ProcessorCount        	8
+
+Processing completed   Buffers: 2, Events: 29, EventsLost: 0 :: Format Errors: 0, Unknowns: 25 
+
+Event traces dumped to C:\ruan\qcuart-fmt.txt
+--- fmt
+Unknown( 25): GUID=2d26f14c-5d7f-32ae-ec3c-f037edcb283b (No Format Information found).
+Unknown( 140): GUID=77ce3920-8ac9-337b-a416-f0deaf417337 (No Format Information found).
+Unknown( 121): GUID=0e916868-b7e8-33c4-bae9-cc1a2026781e (No Format Information found).
+Unknown( 17): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 18): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 19): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 20): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 21): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 22): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 23): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 24): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 25): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 26): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 27): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 28): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 29): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 30): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 31): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 32): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 33): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 34): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 35): GUID=0c1a0fe9-b835-304f-b17f-4502f7684246 (No Format Information found).
+Unknown( 145): GUID=77ce3920-8ac9-337b-a416-f0deaf417337 (No Format Information found).
+Unknown( 146): GUID=77ce3920-8ac9-337b-a416-f0deaf417337 (No Format Information found).
+Unknown( 26): GUID=2d26f14c-5d7f-32ae-ec3c-f037edcb283b (No Format Information found).
+
+
+Status  : Error
+Problem : CM_PROB_FAILED_START
+
+
+
+
+DONE

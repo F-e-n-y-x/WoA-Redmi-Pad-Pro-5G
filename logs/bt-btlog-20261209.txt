@@ -1,0 +1,68 @@
+2026/12/09 23:02:41:928 : os_read_hardware_key_value_str : query (UserNvmFile) fail, error=C0000034
+2026/12/09 23:02:41:928 : DriverDeviceAdd : OsVersion is 10,0,26100
+2026/12/09 23:02:41:928 : DriverDeviceAdd : bAstro is 0, bAPQPlatform is 0
+2026/12/09 23:02:41:929 : BT_DmfDeviceModulesAdd_multipleTarget ++ : 
+2026/12/09 23:02:41:929 : BT_DmfDeviceModulesAdd_multipleTarget -- : 
+2026/12/09 23:02:41:929 : DriverDeviceAdd : DMF_ModulesCreate, status=0
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry: : RamPsOveride = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : RamPatchDumpEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : RamPsDumpEnabled = 0x28.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : UART_TO_READ = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : UART_TO_WRITE = 0x5DC.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : CmdAclOutUseUnifiedQ = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : EvtAclInUseUnifiedQ = 0x1.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : EvtAclInGoThroughIoWorker = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : EvtInPrioritized = 0x1.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : AclPassupDelay = 0xA.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : RadioRtD2Enabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : WriteRetryEnabled = 0x1.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : RadioGPIOControled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : DynamicSwitch = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : DefaultBaudRate = 0x1C200.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : Baudrate = 0x1C200.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : WlanCoexEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : ExplicitRtsWakeup = 0x1.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : BtTestToolModeSupport = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : LteCoexEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : FtmModeDUTEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : SSREnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : WorkItemForWriteErrorComplete = 0x1.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : SWInBandSleepEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : RomeDeepSleepEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : IsRome = 0x1.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : FwLogToFileEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : DoNotEnterD3 = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : HandleOffWipower = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : QcaMemoryDumpEnable = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : AFHEnabled = 0x1.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : FWLogEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : PowerCfgPowerLevelEnableMask1 = 0xFFFF.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : PowerCfgStartingPowerLevel = 0xFFFF.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : PowerCfgMaximumPowerLevel = 0xFFFF.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : PowerCfgPowerClass = 0xFFFF.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : PowerCfgPowerFineTune = 0xFFFF.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : RandomBTAddrEnabled = 0x1.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : SwiftPairEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : A2dpOffloadEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : DeepSleepPEPNotificationEnabled = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : DisableBLE = 0x0.
+2026/12/09 23:02:41:929 : -DriverDeviceAdd registry : UserNvmFile = . Len = 0
+2026/12/09 23:02:41:929 : -DriverDeviceAdd : status: 0.
+2026/12/09 23:02:41:930 : +FdoDevPrepareHardware : device: D4BE9FF8, res_raw: D2B645A8, res_trans: D2B64698.
+2026/12/09 23:02:41:930 : FdoFindConnectResources : Uart Connection, LowPart: 0x1, HighPart: 0x1
+2026/12/09 23:02:41:930 : InitWorkerThreadData : Initiating UART I/O worker thread data structures...
+2026/12/09 23:02:41:930 : FdoOpenDevice : Target device name: \Device\RESOURCE_HUB\0000000000000001
+2026/12/09 23:02:41:930 : FdoOpenDevice : Failed to open FDO I/O target, error:C0000001.
+2026/12/09 23:02:41:930 : FdoDevPrepareHardware : Failed to open target device object, error:C0000001.
+2026/12/09 23:02:41:930 : -FdoDevPrepareHardware : status:C0000001.
+2026/12/09 23:02:41:930 : +FdoDevReleaseHardware : device:D4BE9FF8, res_trans: D2B64698.
+2026/12/09 23:02:41:930 : SW_INBAND : +BtSwInbDisable
+2026/12/09 23:02:41:930 : SW_INBAND : +bt_sw_inb_deinit
+2026/12/09 23:02:41:930 : FdoDevReleaseHardware : Terminating UART I/O worker thread...
+2026/12/09 23:02:41:930 : TerminateAllWorkerThread : I/O worker thread is to be terminated...
+2026/12/09 23:02:41:930 : UART_FreeReadResources : Freeing UART reading resources...
+2026/12/09 23:02:41:930 : FdoDevReleaseHardware : UART reading resources freed.
+2026/12/09 23:02:41:930 : DeviceDisableEnable : GPIO target is NULL.
+2026/12/09 23:02:41:930 : FdoDeviceObjectCleanup : object: D4BE9FF8.
+2026/12/09 23:02:41:932 : DriverCleanup : object: D3E78A28.
+2026/12/09 23:02:41:932 : DriverCleanup : Clearing up debug trace settings...

@@ -1,0 +1,47 @@
+;
+; ruanusbattach.inf - LowerFilter for ufxsynopsys (ACPI\INT3445) on ruan
+;
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+CatalogFile = ruanusbattach.cat
+DriverVer   = 12/10/2026,1.0.0.1
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[SourceDisksNames]
+1 = %Disk%
+
+[SourceDisksFiles]
+ruanusbattach.sys = 1
+
+[Manufacturer]
+%Mfg% = Std, NTARM64
+
+[Std.NTARM64]
+%Desc% = RuanUsbAttach_Inst, Root\RuanUsbAttach
+
+[RuanUsbAttach_Inst.NT]
+CopyFiles = RuanUsbAttach_Copy
+
+[RuanUsbAttach_Copy]
+ruanusbattach.sys
+
+[RuanUsbAttach_Inst.NT.Services]
+AddService = ruanusbattach, 2, RuanUsbAttach_Svc
+
+[RuanUsbAttach_Svc]
+DisplayName   = %Desc%
+ServiceType   = 1
+StartType     = 3
+ErrorControl  = 1
+ServiceBinary = %12%\ruanusbattach.sys
+
+[Strings]
+Mfg  = "ruan"
+Disk = "ruan USB Attach Filter"
+Desc = "ruan USB Function Attach LowerFilter"

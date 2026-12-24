@@ -979,10 +979,11 @@ DefinitionBlock ("", "DSDT", 2, "QCOMM ", "SM7435 ", 0x00000003)
             Name (_S0W, 0x02)  // _S0W: S0 Device Wake State
             Name (_CRS, ResourceTemplate ()  // _CRS: Current Resource Settings
             {
-                UartSerialBusV2 (0x0001C200, DataBitsEight, StopBitsOne,
+                // V1 on purpose: qcuart7280's create path rejects RevisionID 2 (UartSerialBusV2) with STATUS_UNSUCCESSFUL
+                UartSerialBus (0x0001C200, DataBitsEight, StopBitsOne,
                     0xC0, LittleEndian, ParityTypeNone, FlowControlHardware,
                     0x0020, 0x0020, "\\_SB.UAR8",
-                    0x00, ResourceConsumer, , Exclusive,
+                    0x00, ResourceConsumer, ,
                     )
             })
             Method (_STA, 0, NotSerialized)  // _STA: Status

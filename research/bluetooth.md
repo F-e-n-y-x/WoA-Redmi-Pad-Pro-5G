@@ -162,3 +162,56 @@ the bootloader mark sends the next reset to fastboot; note the last `bt:` line o
   UEFI tree `/DATA/tank/ruan-win/uefi-bt` (copy of uefi-ucsi, now `RUAN_BT_PROBE 1`; set 2 for B2 = daily flow + BtProbe(KeepOn)
   after WifiWpssRun, then rebuild with `. /DATA/tank/ruan-win/uefi-ruan/.venv/bin/activate && python3 build_uefi.py -d ruan`).
 - RE scratch (not kept): `/tmp/btre` (xref/iat helpers over the lisa binaries).
+
+## 9. Device results 2026-12-09 (Claude)
+- **B1 PASS** (`out/uefi-bt1.img`, log `logs/20261209-224613/`): SE5 fw_rev 0x206 proto 2 (UART), FIFO 115200 at 16x (div 4,
+  7.3728 MHz), BT_EN 0→1, `sw_ctrl`=1. VSC get-version answered (21 B `04 0E 12 01 00 FC 00 19 …`), **HCI_Reset answered**
+  (`04 0E 04 01 03 0C 00`). The chip, rails, clocks, pins and qcuart's divider numbers are all right.
+- **B2 = already in the daily image**: uefi-mpss tree has `RUAN_BT_PROBE 2` (BtProbe(TRUE) after WifiWpssRun), and DSDT_MPSS already
+  has UAR8 + BTH0 enabled. The 3 packages are installed on the tablet (qcuart oem?, qcbtfmuart .4402 = oem75, addvsc).
+- **Windows state, read with `drivers/ruanbtprobe` (new read-only KMDF probe, Root\RuanBtProbe, log in its Parameters\Log)**:
+  GCC vote has wrap1 2x/core/m_ahb/s_ahb/s5; SE5 CBCR clk_off 0; gpio14-17 func 1 (CTS low = chip ready); BT_EN gpio35 out 1;
+  SW_CTRL 1; SE5 fw 0x206, m/s_clk 0x41 (div 4). Hardware is fully up in Windows.
+- Symptom: UAR8 (qcuart) Started; BTH0 (qcbtfmuart) **Code 10, 0xC0000001**.
+- qcbtfmuart log = `C:\Windows\ServiceState\QcBluetooth\Data\btlog.log` (BtLogEnabled=1 in the class key Parameters; copy in
+  `logs/bt-btlog-20261209.txt`): all INF values read OK (115200, no GPIO), then
+  `FdoOpenDevice: \Device\RESOURCE_HUB\…01 … Failed to open FDO I/O target, error:C0000001`.
+  Note: the class key `{e0cbf06c…}\0000\Parameters` had lost the INF's BTUART.AddReg values (only 3 hand-set values left);
+  they were re-applied from the INF (btdbg-pre.ps1 generator) — check after any reinstall.
+- qcuart WPP (control GUID `ce22e47e-2675-49c8-9d20-790bdaca429b`, logman + SDK arm64 tracefmt, message numbers only;
+  `drivers/ruanbtprobe/qcuart-wpp.ps1`, `logs/bt-qcuart-wpp-20261209.txt`): create msg 140 → descriptor parser 0x140011748
+  msgs 17..34 → **msg 35 = header check failed** → create returns C0000001.
+- **Root cause [V by RE]:** the parser (0x140011a8c..) requires the UART connection descriptor RevisionID = **1** (also 0x8E,
+  ResSrcIdx 0, type 3, TS revision 1, TS length 10). Our BTH0 used `UartSerialBusV2` → RevisionID **2**
+  (bytes `8E 1D 00 02 00 03 …`).
+- **Fix (built, NOT yet device-tested):** `acpi/mpss/DSDT_MPSS.dsl` BTH0 → `UartSerialBus` (V1); new AML differs from the old in
+  exactly 2 bytes (checksum, RevisionID 02→01). Image `out/uefi-mpss5.img` (sha256 123c13c7…953f) = mpss4 tree + this DSDT only
+  (FVMAIN checked: new descriptor present, old absent).
+- Test (next): RAM-boot `uefi-mpss5.img`, `Get-PnpDevice` → BTH0 OK + child `QCA_SHB\UART_H4` + "Bluetooth" in Settings. Two RAM
+  boots tonight (one mpss4, one mpss5) fell back to Android with boot reason "bootloader" (known flaky pattern); retry if so.
+- **23:30 device result (uefi-mpss5, RAM boot):** BTH0 "Qualcomm(R) Bluetooth UART Transport Driver" **Status OK** (was Code 10);
+  UAR8 OK. [V] The RevisionID fix works. Not yet seen: child `QCA_SHB\UART_H4` / "Bluetooth Radio" (not in the Class=Bluetooth
+  list at first check) → next: read btlog.log (firmware download / HCI init) and `Get-PnpDevice -PresentOnly | ? InstanceId -match QCA_SHB`.
+- **2026-12-10 00:20 — Bluetooth radio WORKS [V, 2 fresh boots]:** with `SWInBandSleepEnabled = 1` (lisa's original value; our INF
+  patch had set 0) qcbtfmuart runs `FdoDevD0Entry_SwInband` → `FdoInitFirmwareAndPdo(CB)` → rampatch + NVM download → "Soc init
+  successful" → `FdoCreateOneChildDevice QCA_SHB\UART_H4`. Device Manager: "Qualcomm(R) Bluetooth Radio Driver" OK, Microsoft
+  Bluetooth Enumerator / LE Enumerator / RFCOMM / PAN OK, bthserv Running.
+  RE chain (qcbtfmuart .4402): FdoDevD0Entry 0x14001ed10 takes the SwInband branch only if `[0x14007b5f4] != 0 && byte
+  [0x14007b21b] == 1`; FdoInitFirmwareAndPdo (0x14001e2f0) has a single caller, FdoDevD0Entry_SwInband (0x14001e4d8). Without
+  SwInband, the child is created only by DeepSleepNotifCallBack (PEP), the IOCTL path or ResetFirmware.
+  Set today only in the registry (class key `{e0cbf06c…}\0000\Parameters\SWInBandSleepEnabled = 1`). **TODO:** drop the
+  SWInBandSleepEnabled line from `drivers/bt/qcbtfmuart_hsp7280.inf.patch` and rebuild the package (build-bt.sh) so a reinstall
+  keeps it. A disable/enable of BTH0 on an already-patched chip fails (UART write timeout C00000B5); only a fresh boot (UEFI BT_EN
+  reset) works — don't restart the BT devices by hand.
+- Risk seen: BugCheck 0xA0 (INTERNAL_POWER_ERROR, P2 0xF0) at 22:51 tablet time while BT devices were being disabled/enabled.
+- Next: Settings → Bluetooth toggle + pair a device (B4); uefi-mpss5 as the new daily image.
+- **2026-12-10 01:00 — B4 PASS (pair + data) [V]** against the PC's TP-Link UB500 (BlueZ, `tools/bt/pc-yes-agent.py`):
+  - `tools/bt/bt-scan.ps1` (WinRT): adapter `00:03:0B:50:C6:CC` (classic+LE, central), Bluetooth radio On; inquiry found the PC +
+    another classic device; LE scan found 9 advertisers.
+  - `tools/bt/btpair` (C# WinRT, custom pairing that accepts): **must run in the interactive session** (ssh/session 0 →
+    AccessDenied); task XML `btpair/btpair-task.xml` (Users SID, on demand). Result `pair: Paired` (SSP numeric comparison);
+    BlueZ: Paired yes, Bonded yes, Connected yes.
+  - `l2ping` PC→tablet: 10/10 and 20/20 (600 B), 0 % loss, RTT 20-40 ms (0 B) / 75-95 ms (600 B) = 115200-baud UART bound [I].
+  - BD address 00:03:0B:50:C6:CC looks like a default from the NVM/RandomBTAddr, not ruan's real address [I]; Android's bdaddr
+    (persist) should be programmed later (qcbtfmuart BD address registry value / NVM tag 2).
+  - Next: B5 (3 Mbaud: UEFI s5 clock 48 MHz + qcuart patch index 4 + BaudRate 3000000) for audio; INF patch SWInBandSleepEnabled 1.

@@ -1,0 +1,17 @@
+21:18:30 disable modem boot task + flush + fast reset
+flushed
+21:19:25 fastboot after 2 s
+Finished. Total time: 0.347s
+21:21:01 windows up after 50 s
+21:21:11 --- ipasvc listener (150 s) started; modem boot in 10 s
+21:21:21 --- boot modem
+Install the latest PowerShell for new features and improvements! https://aka.ms/PSWindows
+
+Processing -File 'C:\ruan\ipab8\mpss-start.ps1;' failed because the file does not have a '.ps1' extension. Specify a valid Windows PowerShell script file name, and then try again.
+qbind(0x31, 0x101) = 0; listening 150 s
+21:23:41 --- modem health
+SmemOk=1 428=0x0 435(f=0)=0x0
+Crash421 (size 0): 
+21:23:42 --- re-enable modem boot task
+SUCCESS: The parameters of scheduled task "RuanMpssBoot" have been changed.
+21:23:42 done

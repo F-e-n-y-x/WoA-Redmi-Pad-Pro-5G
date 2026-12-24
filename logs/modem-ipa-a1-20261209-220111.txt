@@ -1,0 +1,45 @@
+22:02:52 SmemOk=1 428=0x0 435(f=1)=0x107
+22:02:52 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+--- provision Airtel
+RESULT: FAIL (no modem QMI service registered; modem not on QRTR yet)
+22:03:12 SmemOk=1 428=0x0 435(f=1)=0x107
+22:03:13 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:03:33 SmemOk=1 428=0x0 435(f=1)=0x107
+22:03:33 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:03:53 SmemOk=1 428=0x0 435(f=1)=0x107
+22:03:53 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:04:13 SmemOk=1 428=0x0 435(f=1)=0x107
+22:04:13 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:04:33 SmemOk=1 428=0x0 435(f=1)=0x107
+22:04:33 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:04:53 SmemOk=1 428=0x0 435(f=1)=0x107
+22:04:53 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:05:13 SmemOk=1 428=0x0 435(f=1)=0x107
+22:05:13 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:05:33 SmemOk=1 428=0x0 435(f=1)=0x107
+22:05:33 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:05:53 SmemOk=1 428=0x0 435(f=1)=0x107
+22:05:53 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:06:13 SmemOk=1 428=0x0 435(f=1)=0x107
+22:06:13 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:06:33 SmemOk=1 428=0x0 435(f=1)=0x107
+22:06:33 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+22:06:53 SmemOk=1 428=0x0 435(f=1)=0x107
+22:06:53 Crash421 (size 256): ipa_hal.c:8206:IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5
+--- sysinfo
+RESULT: FAIL (no modem QMI service registered; modem not on QRTR yet)
+--- ipasvc
+qsocket = 1
+qbind(0x31, 0x101) = 0; listening 420 s
+from node 0 port 37: type 0 txn 1 msg 0x0020 len 4
+  -> success response rc=14
+  modem IPA server: node 0 port 33 inst 0x1
+[IPA INIT_DRIVER] msg 0x0021 -> node 0 port 33: send rc=158
+    TIMEOUT (20000 ms, no reply)
+  INIT_DRIVER rc=-2; INIT_COMPLETE ind rc=14
+DMS (svc 0x02): NOT FOUND
+NAS (svc 0x03): NOT FOUND
+WMS (svc 0x05): NOT FOUND
+UIM (svc 0x0b): NOT FOUND
+RESULT: FAIL (no modem QMI service registered; modem not on QRTR yet)
+DONE

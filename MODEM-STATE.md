@@ -147,3 +147,105 @@ QMI services appear. If the assign is rejected: check SHM-bridge requirement / t
 
 ### 2026-12-08 00:40 — HANDOVER: windows/handover-2026-12-08-modem/HANDOVER.md (full state, ruled-out list, leads, tools, pitfalls)
 - Extra fact: DMS Get IDs returns a 15-char IMEI field on Windows (value not printed) => NV/EFS readable.
+
+### 2026-12-09 17:30 — ROOT CAUSE of "no RF / OFFLINE": the modem needs the HLOS TFTP server (Claude) — VERIFIED on Android
+- Android oracle (same tablet; RIL stopped, MPSS restarted via `/sys/class/remoteproc/remoteproc2/state`):
+  - RIL + ~40 vendor daemons stopped (ims, data, per_mgr, sensors, thermal, time, loc, diag…; kept qrtr-ns, rmt_storage,
+    tftp_server, pd_mapper): modem still has 4 radio interfaces + non-zero band caps -> no Android daemon is needed for RF.
+  - **Only `vendor.tftp_server` stopped: modem comes up DMS mode 3 OFFLINE, radio list 0, band caps all 0 — exactly the
+    Windows symptom.** Restored after (tftp_server + modem + RIL restarted).
+- Likely payload (inferred): `modem_pr/so/*.mbn` (19 files named like RF-card ids 900_0_0 … 971_0_3, 1011_0) and
+  `modem_pr/sarnv/N83U_*` (N83U = ruan), fetched by the modem over TFTP at boot. Android persist shows the modem writes
+  `rfs/msm/mpss/server_check.txt` + `00029619`/`00030007` there every boot.
+- On Windows the modem never reaches QcTftpKmdf (no file accessed, nothing written under DriverData\Qualcomm).
+  Next: `tools/modem/tftp_probe.exe` = act as the modem (RRQ to each Windows TFTP instance) to see mapping/errors; then fix
+  QcTftpKmdf config or replace it with a user-mode TFTP server on qsocket (tqftpserv-style) that serves modem_pr.
+
+### 2026-12-09 17:50 — TFTP server works; files were in the wrong folder (Claude) — VERIFIED
+- `tftp_probe.exe` (acts as the modem, RRQ over QRTR svc 0x1000): QcTftpKmdf answers all 12 instances, but returned
+  ENOENT for everything while the tree was in `C:\Windows\System32\DriverData\Qualcomm\TFTP` (my 12-07 staging).
+- QcTftpKmdf's root `\DriverData\Qualcomm\TFTP\` = **`C:\Windows\System32\drivers\DriverData\Qualcomm\TFTP`**. After copying
+  the tree there: instance 1 (port 4) serves `/readonly/firmware/image/modem_pr/so/900_0_0.mbn` (OACK tsize 505396) and
+  `mbn_hw.txt`; `/readonly/x` maps to `rfs\msm\mpss\readonly\x` => **instance 1 = msm/mpss**. Instances 2..12: other prefixes.
+- So the modem did reach TFTP before, got ENOENT for its RF modules and stayed OFFLINE. Fix test: `tools/modem/tftp-fix-cycle.sh`.
+- `tools/modem/tftp-install.ps1` now installs to the right folder.
+
+### 2026-12-09 18:36 — MODEM ONLINE ON WINDOWS (Claude) — VERIFIED
+- With the TFTP tree in `System32\drivers\DriverData\Qualcomm\TFTP`, after a fresh boot: **DMS mode 0 = ONLINE** (by itself),
+  DMS caps 4 radio interfaces `04 04 05 08 0a`, band caps `80 01 e8 0c 00 00 02 00` (identical to Android), NAS RF band info
+  answers (logs/modem-tftpfix-*.txt).
+- Then MPSS went fatal (0x107): `ipa_sio.c:2854: IPA Assert: ipa_ipfltr.init_done == TRUE failed: Init message from A7 not
+  yet received, failing SIO config`. = data-port setup without the apps IPA driver's QMI init (Linux `ipa_qmi.c`, host
+  service 0x31 — the 0x31 Android offers and Windows doesn't). Likely trigger: Windows' cellular net adapter (qcmbb) once online.
+- Mitigation under test: `pnputil /disable-device "IPAB\QCOM0AD7\3&43A47A1&0&0"` (no data path; QMI only).
+  Test: tools/modem/online-cycle.sh (watches mode/registration/signal/crash 2 min).
+- Real data later needs an IPA v5.2 driver or at least the IPA QMI init handshake (ipa_qmi.c: init_modem_driver).
+
+### 2026-12-09 19:20 — REGISTERED ON THE NETWORK ON WINDOWS (Claude) — VERIFIED
+- With the cellular net adapter disabled (no IPA data-port setup), the modem stays healthy (435 = 0x6 for 2+ min, no crash).
+- NAS Serving System over 2 min (Airtel SIM; decoded with libqmi enums): t+20 **REGISTERED, CS+PS attached, 3GPP, LTE,
+  −92 dBm**; t+40 searching; t+60/80 **REGISTRATION DENIED** (LTE, −74/−71 dBm); t+100 REGISTERED, PS attached, **5G NR**.
+  => radio + SIM + network work; registration flaps (next: read reject cause from NAS System Info / indications).
+- IP: Windows Wi-Fi IP changes on reconnect; scripts now resolve `RUAN-PAD.local` (mDNS). Don't toggle Wi-Fi off in Windows:
+  the WCN6750 adapter disappears until reboot.
+
+### 2026-12-09 19:30 — STABLE 5G NR REGISTRATION ON WINDOWS (Claude) — VERIFIED
+- `qmi_probe sysinfo` (decodes NAS System Info, no cell/location ids): before = LTE LIMITED service on forbidden PLMN 404-11
+  (not the SIM's home), voice support 0 -> registration flapped (voice-centric UE without IMS drops LTE, inferred).
+- `qmi_probe datacentric` (NAS 0x0033 usage=2, change duration=power cycle): SUCCESS, but read-back still usage 1.
+- From then on: **NR5G service AVAILABLE (2/2) for 60 s**, and 3 Serving System reads 15 s apart: **REGISTERED, PS attached,
+  radio 5G NR** (CS detached: no voice without IMS). Logs: modem-sysinfo-*, modem-datacentric-*.
+- Status now: radio ✅, SIM ✅, network registration ✅ (5G NR SA, data attach on the network side); calls ❌ (need IMS),
+  data to Windows ❌ (needs IPA driver + IPA QMI init; cellular net adapter disabled to avoid the ipa_sio assert),
+  SMS: next (WMS over QMI).
+
+### 2026-12-09 19:50 — SMS/voice need IMS on Jio (Claude)
+- SIM in the tablet is **Jio** (5G NR SA registration above = Jio). `qmi_probe sms` (WMS event report armed: SUCCESS) saw no
+  MT SMS while the user sent 2 SMS and called; caller heard "switched off". Jio is VoLTE/VoNR-only: voice + SMS go over IMS,
+  and the modem's IMS services (0x12 IMS, 0x21 IMSA) are not up on Windows (inferred cause).
+- Options: Airtel SIM (2G/CSFB + SMS over SGs, no IMS needed) to prove SMS/calls; or bring up the modem IMS stack (next task).
+- Tools: `qmi_probe sms [s]` (arms WMS new-MT events, raw-reads the PDU, prints to stdout only) + `tools/modem/sms_decode.py`
+  (SMS-DELIVER decoder, GSM7/UCS2, self-tested on the 3GPP example PDU). Never log message contents.
+
+### 2026-12-09 21:05 — Airtel (dual SIM) => IPA assert; IPA is now the gate (Claude) — VERIFIED
+- SIM1 Airtel + SIM2 Jio: UIM slot status: phys 1 ACTIVE (logical 1), phys 2 present but INACTIVE; UIM config
+  **automatic selection = 0** => no subscription until the host provisions (Android RIL does it). `qmi_probe provision`
+  (UIM Change Provisioning Session, card 1 -> primary GW) = SUCCESS.
+- Every time Airtel is activated the modem asserts within 20 s .. 3 min: `ipa_sio.c:2854 IPA Assert: ipa_ipfltr.init_done ==
+  TRUE failed: Init message from A7 not yet received, failing SIO config` — also with NAS SSP CS-only + GSM/UMTS applied right
+  after activation (`provision cs`; read-back 0x0C / domain 0 confirmed). Jio-only (auto-provisioned at boot) ran 10+ min with
+  no assert. => the modem's data-port (SIO) setup needs the AP IPA QMI handshake (Linux ipa_qmi.c INIT_DRIVER, host svc 0x31).
+- CS-only on Airtel found no 2G/3G network in 3 min (Airtel 3G is shut down in India; 2G weak here?).
+- Tools added: qmi_probe slots|uimcfg|provision [cs]|csonly|msisdn|smsraw <pdu>; sms_decode.py encode_submit (self-tested).
+- Next: IPA v5.2 bring-up (AP side init + QMI handshake), the prerequisite for Airtel, SMS and mobile data.
+
+### 2026-12-09 21:20 — IPA QMI handshake step 1 works (Claude) — VERIFIED
+- `qmi_probe ipasvc` (task RuanIpaA0, `tools/modem/ipa-a0.sh/.ps1`): published the AP IPA QMI service (svc 0x31, qbind
+  instance 0x101 = rc 0) BEFORE booting the modem. Result: the modem (node 0 port 37) sent **IPA INDICATION_REGISTER (msg 0x20,
+  txn 1, len 4)** to our Windows service; we answered success; modem stayed healthy (SMP2P 435 = 0x6). Log: modem-ipa-a0-*.
+- Caveat: lookups for 0x31 inst 0x201/0x101/0x001 all resolved to our own node 1 server; the modem's own 0x31 (instance 2)
+  still needs a separate check.
+- Next (research/ipa-v52-bringup.md milestone a): IPA clock/interconnect vote + base read (a1, UEFI), GSI firmware (PAS 15),
+  SRAM tables, then INIT_DRIVER 0x21 / INIT_COMPLETE 0x22.
+
+### 2026-12-09 21:40 — IPA SRAM base M = 0 (Claude) — VERIFIED on Android
+- Android debugfs (`/sys/kernel/debug/ipa/gen_reg`, root): IPA_VERSION 0x4a, IPA_COMP_HW_VERSION 0x50020000 (v5.2),
+  IPA_SHARED_MEM_RESTRICTED 0x0, IPA_SHARED_MEM_SIZE 0x880 (x8 = 0x4400 B SRAM) => **M = 0**, upstream v5.2 layout fits.
+  This replaces plan step a1-0's register read for M. The IPA ipc_logging buffer is too small to keep the boot-time
+  INIT_MODEM_DRIVER message (flooded by header ops within seconds).
+- Next test (ipa-a1.sh): INIT_DRIVER (M = 0, upstream v5.2 offsets) + INIT_COMPLETE from Windows, then activate Airtel.
+
+### 2026-12-09 22:10 — INIT_DRIVER from Windows passes the "A7 init" gate; next gate = real GSI (Claude) — VERIFIED
+- `ipa-a1.ps1` (one-shot task): ipasvc published 0x31/0x101, modem sent INDICATION_REGISTER, we answered, then sent
+  INIT_DRIVER (0x21, M = 0, upstream v5.2 offsets, 18 TLVs, 158 B) to the modem's server (node 0 port 33) and the
+  INIT_COMPLETE ind. No INIT_DRIVER response within 20 s; the modem then asserted at once (before any Airtel activation):
+  `ipa_hal.c:8206 IPA Assert: GSI_STATUS_SUCCESS == errval failed: Failed to initialize GSI channel: CHID 1 IPA EPID 8 errval 5`
+  Log: logs/modem-ipa-a1-*.
+- Meaning: the ipa_sio "Init message from A7" check is passed by INIT_DRIVER; the modem then programs its own GSI
+  channels, which fails because IPA/GSI is not powered or has no firmware under Windows (no PAS 15, no IPA clock vote).
+  => plan a1-0 (IP0 clock + ICC vote) and a1-1 (PAS 15 ipa_fws, GSI_STATUS.ENABLED) are now required, not optional.
+- Side effect (found 22:15): a normal Windows boot with RuanMpssBoot (no ipasvc) now hits the old ipa_sio assert without
+  any host provisioning. Likely the earlier Airtel provisioning (UIM Change Provisioning Session) persisted, so Airtel
+  auto-activates at boot [I]. Workaround: remove the Airtel SIM (Jio only ran 10+ min without assert) or deactivate it.
+- Also: a scheduled task created right before a fast reset is lost (registry not flushed); create tasks, then flush
+  again or run them with `schtasks /run` in the same boot.

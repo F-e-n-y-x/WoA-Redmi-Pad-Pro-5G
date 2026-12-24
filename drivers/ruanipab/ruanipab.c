@@ -125,7 +125,7 @@ static NTSTATUS IpabRegisterClient(ULONG PipeType, PVOID CbFn, PVOID CbCtx, HAND
         if (!p->InUse) {
             p->InUse = TRUE;
             p->PipeType = PipeType;
-            p->EpId = (PipeType == 0) ? 1u : 2u;
+            p->EpId = (PipeType == 0) ? 2u : 18u;   /* 1.0.0.12: v5.2 AP endpoints UL 2 / DL 18 (ipam.ko + ipa_data-v5.2.c; research/ipa-config-1751.md). DL 2 tripped ipa_sio.c:1751 */
             p->Connected = FALSE;
             p->RegCb = (PFN_IPAB_REG_CB)CbFn;
             p->RegCtx = CbCtx;
@@ -184,11 +184,27 @@ static NTSTATUS IpabFreeMem(HANDLE Handle, PVOID HMem)
     return STATUS_SUCCESS;
 }
 
+/* Diag at PASSIVE only: Services\ruanipab\Parameters (SYSTEM hive, survives fast resets). */
+static VOID IpabParamU32(PCWSTR Name, ULONG Val)
+{
+    UNICODE_STRING path, n; OBJECT_ATTRIBUTES oa; HANDLE h;
+    if (KeGetCurrentIrql() != PASSIVE_LEVEL) return;
+    RtlInitUnicodeString(&path, L"\\Registry\\Machine\\SYSTEM\\CurrentControlSet\\Services\\ruanipab\\Parameters");
+    InitializeObjectAttributes(&oa, &path, OBJ_KERNEL_HANDLE | OBJ_CASE_INSENSITIVE, NULL, NULL);
+    if (!NT_SUCCESS(ZwOpenKey(&h, KEY_SET_VALUE, &oa))) return;
+    RtlInitUnicodeString(&n, Name);
+    ZwSetValueKey(h, &n, 0, REG_DWORD, &Val, sizeof Val);
+    ZwClose(h);
+}
+static LONG gPipeIdCalls;
+
 static NTSTATUS IpabGetPipeId(HANDLE Handle, PULONG OutEpId)
 {
     PIPAB_PIPE p = (PIPAB_PIPE)Handle;
     if (!p || !OutEpId) return STATUS_INVALID_PARAMETER;
     *OutEpId = p->EpId;
+    IpabParamU32(L"PipeIdCalls", (ULONG)InterlockedIncrement(&gPipeIdCalls));
+    IpabParamU32(p->PipeType == 0 ? L"PipeIdLast0" : L"PipeIdLast1", (p->PipeType << 16) | p->EpId);
     return STATUS_SUCCESS;
 }
 
@@ -651,18 +667,193 @@ static ULONG IpabReadSmp2pEntry(const volatile UCHAR *Smem, ULONG POff, ULONG PS
  * (struct smp2p_smem_item: magic, ver/features, local/remote pid, u16 total @+12, u16 valid @+16-4, flags; 20 B entries @+20),
  * then kick MPSS SMP2P over IPCC ((client 2 << 16) | signal 2). */
 static ULONG gIpaSmp2pRc = 0xFFFFFFFFu;
+static ULONG gIpaVoteRc = 0xFFFFFFFFu;
+static ULONG gIpaHwInitRc = 0xFFFFFFFFu;
+static ULONG gIpaSmem497Rc = 0xFFFFFFFFu;
+static ULONG gIpaGsiStatus = 0;
+static ULONG gIpaFlavor0 = 0;
+static ULONG gIpaSharedMem = 0;
+
+/* Re-vote IP0/CN0/SH0/MC0 on RSC_DRV2 TCS 2 so AOP/ExitBootServices doesn't drop IPA clocks, then probe GSI_STATUS. */
+static VOID IpabVoteIpaClocks(VOID)
+{
+    static const ULONG addrs[4] = { 0x50038u, 0x50030u, 0x50004u, 0x50000u }; /* IP0, CN0, SH0, MC0 */
+    static const ULONG vals[4]  = { 0x60003FFFu, 0x60000224u, 0x60000476u, 0x60000DACu };
+    PHYSICAL_ADDRESS pa;
+    pa.QuadPart = 0x17A20000LL;
+    volatile ULONG *rsc = (volatile ULONG *)MmMapIoSpace(pa, 0x2000, MmNonCached);
+    if (!rsc) { gIpaVoteRc = 1u; return; }
+
+    ULONG drvId = rsc[0];
+    BOOLEAN v3 = (((drvId >> 16) & 0xFFu) >= 3u);
+    ULONG cmdStride  = v3 ? 24u : 20u;
+    ULONG irqStatus  = 0x04u;
+    ULONG irqClear   = 0x08u;
+    ULONG waitCmpl   = v3 ? 0x20u : 0x10u;
+    ULONG control    = v3 ? 0x24u : 0x14u;
+    ULONG status     = v3 ? 0x28u : 0x18u;
+    ULONG cmdEnable  = v3 ? 0x2Cu : 0x1Cu;
+    ULONG cmdMsgid   = v3 ? 0x34u : 0x30u;
+    ULONG cmdAddr    = v3 ? 0x38u : 0x34u;
+    ULONG cmdData    = v3 ? 0x3Cu : 0x38u;
+
+    volatile UCHAR *tcs = (volatile UCHAR *)rsc + 0xD00u;
+    const ULONG idx = 2u;
+    const ULONG base = 672u * idx;
+    const ULONG bit = (1u << idx);
+
+    ULONG t = 0;
+    for (; t < 1000u && *(const volatile ULONG *)(tcs + base + status) == 0u; t++) {
+        KeStallExecutionProcessor(10);
+    }
+    if (*(const volatile ULONG *)(tcs + base + status) == 0u) {
+        MmUnmapIoSpace((PVOID)rsc, 0x2000);
+        gIpaVoteRc = 2u;
+        return;
+    }
+
+    ULONG irqEn = *(const volatile ULONG *)tcs;
+    *(volatile ULONG *)tcs = irqEn | bit;
+    *(volatile ULONG *)(tcs + base + control) = 0u;
+    *(volatile ULONG *)(tcs + irqClear) = bit;
+    for (ULONG c = 0; c < 4u; c++) {
+        ULONG cmd = base + cmdStride * c;
+        *(volatile ULONG *)(tcs + cmd + cmdMsgid) = (8u | (1u << 8) | (1u << 16));
+        *(volatile ULONG *)(tcs + cmd + cmdAddr) = addrs[c];
+        *(volatile ULONG *)(tcs + cmd + cmdData) = vals[c];
+    }
+    *(volatile ULONG *)(tcs + base + waitCmpl) = 0xFu;
+    *(volatile ULONG *)(tcs + base + cmdEnable) = 0xFu;
+    *(volatile ULONG *)(tcs + base + control) = (1u << 16);
+    KeMemoryBarrier();
+    *(volatile ULONG *)(tcs + base + control) = (1u << 16) | (1u << 24);
+    KeMemoryBarrier();
+
+    BOOLEAN done = FALSE;
+    for (t = 0; t < 10000u; t++) {
+        if (*(const volatile ULONG *)(tcs + irqStatus) & bit) { done = TRUE; break; }
+        KeStallExecutionProcessor(10);
+    }
+    *(volatile ULONG *)(tcs + irqClear) = bit;
+    *(volatile ULONG *)(tcs + base + control) = 0u;
+    *(volatile ULONG *)(tcs + base + cmdEnable) = 0u;
+    *(volatile ULONG *)tcs = irqEn;
+    KeMemoryBarrier();
+    MmUnmapIoSpace((PVOID)rsc, 0x2000);
+
+    if (!done) { gIpaVoteRc = 3u; return; }
+    KeStallExecutionProcessor(1000);
+
+    pa.QuadPart = 0x03E29000LL;
+    volatile ULONG *gsi = (volatile ULONG *)MmMapIoSpace(pa, 0x1000, MmNonCached);
+    if (gsi) { gIpaGsiStatus = gsi[0]; MmUnmapIoSpace((PVOID)gsi, 0x1000); }
+
+    pa.QuadPart = 0x03F40000LL;
+    volatile ULONG *ipa = (volatile ULONG *)MmMapIoSpace(pa, 0x1000, MmNonCached);
+    if (ipa) { gIpaFlavor0 = ipa[0]; gIpaSharedMem = ipa[0x40 / 4]; MmUnmapIoSpace((PVOID)ipa, 0x1000); }
+
+    gIpaVoteRc = 0u;
+}
+
+/* a1-2: allocate SMEM item 497 (0xB000 B) in HOST_MODEM partition if absent. */
+static VOID IpabSmemAlloc497(volatile UCHAR *Smem, ULONG POff, ULONG PSz, ULONG Cl)
+{
+    UNREFERENCED_PARAMETER(Cl);
+    ULONG off = 0, sz = 0;
+    if (IpabSmemFindItem(Smem, POff, PSz, Cl, 497u, &off, &sz)) { gIpaSmem497Rc = 0x10u; return; }
+    ULONG freeUncached = *(const volatile ULONG *)(Smem + POff + 12u);
+    ULONG freeCached   = *(const volatile ULONG *)(Smem + POff + 16u);
+    const ULONG need   = 16u + 0xB000u;
+    if (freeUncached < 32u || freeUncached > freeCached || freeCached > PSz || (freeUncached + need) > freeCached) {
+        gIpaSmem497Rc = 1u;
+        return;
+    }
+    volatile ULONG *hdr = (volatile ULONG *)(Smem + POff + freeUncached);
+    hdr[0] = 0xA5A5u | (497u << 16);
+    hdr[1] = 0xB000u;
+    hdr[2] = 0u;
+    hdr[3] = 0u;
+    volatile ULONG *data = hdr + 4;
+    for (ULONG i = 0; i < 0xB000u / 4u; i++) data[i] = 0u;
+    KeMemoryBarrier();
+    *(volatile ULONG *)(Smem + POff + 12u) = freeUncached + need;
+    KeMemoryBarrier();
+    gIpaSmem497Rc = 0x20u;
+}
+
+/* a1-2: minimal IPA v5.2 HW config + SRAM table/canary init by CPU writes before MPSS boot. */
+static VOID IpabInitIpaHwAndSram(VOID)
+{
+    static const struct { ULONG off; ULONG sz; ULONG can; } regs[] = {
+        { 0x0288u, 0x0078u, 2u }, /* V4_FILTER_HASHED */
+        { 0x0308u, 0x0078u, 2u }, /* V4_FILTER */
+        { 0x0388u, 0x0078u, 2u }, /* V6_FILTER_HASHED */
+        { 0x0408u, 0x0078u, 2u }, /* V6_FILTER */
+        { 0x0488u, 0x0098u, 2u }, /* V4_ROUTE_HASHED */
+        { 0x0528u, 0x0098u, 2u }, /* V4_ROUTE */
+        { 0x05C8u, 0x0098u, 2u }, /* V6_ROUTE_HASHED */
+        { 0x0668u, 0x0098u, 2u }, /* V6_ROUTE */
+        { 0x0708u, 0x0240u, 2u }, /* MODEM_HEADER */
+        { 0x0948u, 0x01E0u, 0u }, /* AP_HEADER */
+        { 0x0B40u, 0x0B20u, 2u }, /* MODEM_PROC_CTX */
+        { 0x1660u, 0x0200u, 0u }, /* AP_PROC_CTX */
+        { 0x1868u, 0x0060u, 2u }, /* STATS_QUOTA_MODEM */
+        { 0x18C8u, 0x0048u, 0u }, /* STATS_QUOTA_AP */
+        { 0x1910u, 0x03C0u, 0u }, /* STATS_TETHERING */
+        { 0x1CD0u, 0x0BA0u, 0u }, /* STATS_FLT_RT */
+        { 0x2870u, 0x0020u, 0u }, /* STATS_DROP */
+        { 0x2898u, 0x0D48u, 2u }, /* MODEM */
+        { 0x35E0u, 0x0900u, 0u }, /* NAT */
+        { 0x3EE8u, 0x0100u, 2u }, /* PDN_CONFIG */
+    };
+    if (gIpaVoteRc != 0u || (gIpaGsiStatus & 1u) == 0u) { gIpaHwInitRc = 1u; return; }
+
+    PHYSICAL_ADDRESS pa;
+    pa.QuadPart = 0x03F40000LL;
+    volatile ULONG *ipa = (volatile ULONG *)MmMapIoSpace(pa, 0x1000, MmNonCached);
+    if (!ipa) { gIpaHwInitRc = 2u; return; }
+
+    pa.QuadPart = 0x03F50000LL;
+    volatile ULONG *sram = (volatile ULONG *)MmMapIoSpace(pa, 0x5000, MmNonCached);
+    if (!sram) { MmUnmapIoSpace((PVOID)ipa, 0x1000); gIpaHwInitRc = 3u; return; }
+
+    ipa[0x02Cu / 4u] |= (1u << 7) | (1u << 8); /* COMP_CFG: GSI_MULTI_INORDER_RD_DIS | WR_DIS */
+    ipa[0x054u / 4u]  = 13u;                  /* QSB_MAX_WRITES */
+    ipa[0x058u / 4u]  = 13u;                  /* QSB_MAX_READS */
+    ipa[0x478u / 4u]  = 0x0B40u;              /* LOCAL_PKT_PROC_CNTXT = M + 0xB40 */
+
+    for (ULONG i = 0; i < (ULONG)(sizeof(regs) / sizeof(regs[0])); i++) {
+        for (ULONG c = 1u; c <= regs[i].can; c++) {
+            sram[(regs[i].off - 4u * c) / 4u] = 0xDEADBEEFu;
+        }
+        for (ULONG w = 0; w < regs[i].sz / 4u; w++) {
+            sram[(regs[i].off / 4u) + w] = 0u;
+        }
+    }
+    KeMemoryBarrier();
+
+    ipa[0x404u / 4u] = (1u << 0) | (1u << 4); /* FILT_ROUT_CACHE_FLUSH: ROUTER_CACHE | FILTER_CACHE */
+    KeMemoryBarrier();
+    ipa[0x404u / 4u] = 0u;
+    KeMemoryBarrier();
+
+    MmUnmapIoSpace((PVOID)sram, 0x5000);
+    MmUnmapIoSpace((PVOID)ipa, 0x1000);
+    gIpaHwInitRc = 0u;
+}
 
 static VOID IpabSmp2pIpaOut(volatile UCHAR *smem, ULONG pOff, ULONG pSz, ULONG pCl)
 {
     ULONG off = 0, sz = 0;
+    ULONG bits = ((gIpaVoteRc == 0u) && ((gIpaGsiStatus & 1u) != 0u)) ? 3u : 1u; /* bit 0 valid, bit 1 enabled */
     if (!IpabSmemFindItem(smem, pOff, pSz, pCl, 428, &off, &sz) || sz < 20u + 20u * 2u) { gIpaSmp2pRc = 1; return; }
     volatile UCHAR *it = smem + off;
     if (*(volatile ULONG *)it != IPAB_SMP_MAGIC) { gIpaSmp2pRc = 2; return; }
     USHORT total = *(volatile USHORT *)(it + 12), valid = *(volatile USHORT *)(it + 14);
     for (USHORT i = 0; i < valid; i++) {
         volatile UCHAR *e = it + 20u + 20u * i;
-        if (e[0] == 'i' && e[1] == 'p' && e[2] == 'a' && e[3] == 0) {     /* already there: make sure valid bit is set */
-            *(volatile ULONG *)(e + 16) |= 1u; gIpaSmp2pRc = 0x10u | valid; goto kick;
+        if (e[0] == 'i' && e[1] == 'p' && e[2] == 'a' && e[3] == 0) {     /* already there: update valid/enabled bits */
+            *(volatile ULONG *)(e + 16) = (*(volatile ULONG *)(e + 16) & ~3u) | bits; gIpaSmp2pRc = 0x10u | valid; goto kick;
         }
     }
     if (valid >= total || 20u + 20u * (valid + 1u) > sz) { gIpaSmp2pRc = 3; return; }
@@ -670,7 +861,7 @@ static VOID IpabSmp2pIpaOut(volatile UCHAR *smem, ULONG pOff, ULONG pSz, ULONG p
         volatile UCHAR *e = it + 20u + 20u * valid;
         for (ULONG k = 0; k < 16; k++) e[k] = 0;
         e[0] = 'i'; e[1] = 'p'; e[2] = 'a';
-        *(volatile ULONG *)(e + 16) = 1u;
+        *(volatile ULONG *)(e + 16) = bits;
         KeMemoryBarrier();
         *(volatile USHORT *)(it + 14) = (USHORT)(valid + 1u);
         gIpaSmp2pRc = 0x20u | (valid + 1u);
@@ -707,7 +898,12 @@ static VOID IpabKickMpssPas4(WDFDEVICE Fdo)
     ULONG resumes = 0;
     if (!f435 || (v435Pre & 3u) == 0u) {
         IpabQmpModemOn();
-        if (hasPart) IpabSmp2pIpaOut(smem, pOff, pSz, pCl);
+        IpabVoteIpaClocks();
+        IpabInitIpaHwAndSram();
+        if (hasPart) {
+            IpabSmemAlloc497(smem, pOff, pSz, pCl);
+            IpabSmp2pIpaOut(smem, pOff, pSz, pCl);
+        }
         IpabAssignRmtfs();
         for (ULONG busy = 0; busy < 20; busy++) {
             UINT64 fn = 0x42000205ULL;
@@ -795,6 +991,12 @@ static VOID IpabKickMpssPas4(WDFDEVICE Fdo)
         IpabRegU32(key, L"MpssAuthX1", (ULONG)x1);
         IpabRegU32(key, L"MpssAuthResumes", resumes);
         IpabRegU32(key, L"QmpModemRc", gQmpRc);
+        IpabRegU32(key, L"IpaVoteRc", gIpaVoteRc);
+        IpabRegU32(key, L"IpaHwInitRc", gIpaHwInitRc);
+        IpabRegU32(key, L"IpaSmem497Rc", gIpaSmem497Rc);
+        IpabRegU32(key, L"IpaGsiStatus", gIpaGsiStatus);
+        IpabRegU32(key, L"IpaFlavor0", gIpaFlavor0);
+        IpabRegU32(key, L"IpaSharedMem", gIpaSharedMem);
         IpabRegU32(key, L"IpaSmp2pRc", gIpaSmp2pRc);
         IpabRegU32(key, L"RmtfsAssignX0", (ULONG)gRmtfsX0);
         IpabRegU32(key, L"RmtfsAssignX1", (ULONG)gRmtfsX1);

@@ -8,7 +8,7 @@
  * QMI header (Linux include/linux/soc/qcom/qmi.h): u8 type, le16 txn, le16 msg_id, le16 len; REQ 0, RESP 2, IND 4.
  * Service/message ids: libqmi data/qmi-service-*.json, qmi-enums.h.
  *
- * Usage: qmi_probe.exe [scan|online|pdc|caps|pdcload <mbn> <sha1hex>]  scan = list every (service,instance) on every node;
+ * Usage: qmi_probe.exe [scan|online|pdc|caps|ids|sysinfo|slots|uimcfg|provision [cs]|deprovision [0|2]|sms [s]|smsraw <pdu>|msisdn|ipasvc [s] [init]|csonly|datacentric|voicecentric|pdcload <mbn> <sha1hex>]  scan = list every (service,instance) on every node;
  *        online = DMS Set Operating Mode ONLINE (runtime, same as any OS does), then poll NAS for 60 s.
  * UIM output is limited to card/app status TLVs (no ICCID/EID).
  */
@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
+#include <stdlib.h>
 
 typedef struct { uint32_t service; uint32_t instance; } ipcr_name_t;
 typedef struct {
@@ -34,12 +35,29 @@ static int (*q_close)(int);
 static int (*q_find)(int, ipcr_name_t *, ipcr_addr_t *, uint32_t *, uint32_t *, uint32_t);
 static int (*q_sendto)(int, const void *, size_t, int, const ipcr_addr_t *, size_t);
 static int (*q_recvfrom)(int, void *, size_t, int, ipcr_addr_t *, size_t *);
+static int (*q_bind)(int, const ipcr_addr_t *, size_t);
 
 #define LOCAL_NODE 1u
 
 /* Find the first non-local endpoint of a service; returns 0 and fills addr/inst, -1 if none. */
 static int find_remote(int fd, uint32_t svc, ipcr_addr_t *out, uint32_t *outInst)
 {
+    static const uint32_t pref[] = { 0x201, 0x200, 0x101, 0x100 };
+    for (unsigned p = 0; p < sizeof(pref) / sizeof(pref[0]); p++) {
+        ipcr_name_t n = { svc, pref[p] };
+        ipcr_addr_t a[8] = {0};
+        uint32_t ins[8] = {0}, cnt = 8;
+        int rc = q_find(fd, &n, a, ins, &cnt, 1);
+        if (rc > 0 || cnt) {
+            for (uint32_t j = 0; j < cnt && j < 8; j++) {
+                if (a[j].port.node != LOCAL_NODE && (a[j].port.node || a[j].port.port)) {
+                    *out = a[j];
+                    *outInst = ins[j] ? ins[j] : pref[p];
+                    return 0;
+                }
+            }
+        }
+    }
     for (uint32_t inst = 0; inst < 256; inst++) {
         ipcr_name_t n = { svc, inst };
         ipcr_addr_t a[8] = {0};
@@ -49,7 +67,7 @@ static int find_remote(int fd, uint32_t svc, ipcr_addr_t *out, uint32_t *outInst
         for (uint32_t j = 0; j < cnt && j < 8; j++) {
             if (a[j].port.node != LOCAL_NODE && (a[j].port.node || a[j].port.port)) {
                 *out = a[j];
-                *outInst = inst;
+                *outInst = ins[j] ? ins[j] : inst;
                 return 0;
             }
         }
@@ -103,6 +121,7 @@ static void print_tlvs(const uint8_t *p, unsigned n)
     if (hidden) printf("    (%u TLVs hidden: may hold SIM/subscriber identifiers)\n", hidden);
 }
 
+static DWORD gQueryMs = 3000;   /* reply wait per try; INIT_DRIVER: upstream waits up to 60 s */
 static int gWantInd;   /* 1: after the response, also wait for the indication with the same msg id (PDC) */
 
 static int query(int fd, const ipcr_addr_t *to, const char *what, uint16_t msg, const uint8_t *tlv, uint16_t tlvLen)
@@ -124,8 +143,8 @@ static int query(int fd, const ipcr_addr_t *to, const char *what, uint16_t msg, 
         rx_t r = { .fd = fd };
         HANDLE h = CreateThread(NULL, 0, rx_thread, &r, 0, NULL);
         if (!h) return -1;
-        if (WaitForSingleObject(h, 3000) != WAIT_OBJECT_0) {
-            printf("    TIMEOUT (3 s, no reply)\n");
+        if (WaitForSingleObject(h, gQueryMs) != WAIT_OBJECT_0) {
+            printf("    TIMEOUT (%u ms, no reply)\n", (unsigned)gQueryMs);
             TerminateThread(h, 1);                 /* shortcut: leaks a blocked recv; fine for a one-shot probe */
             CloseHandle(h);
             return -2;
@@ -154,8 +173,32 @@ static int query(int fd, const ipcr_addr_t *to, const char *what, uint16_t msg, 
     return -1;
 }
 
+typedef struct { int fd; int srv; ipcr_addr_t ms; ipcr_addr_t to; uint8_t t[200]; unsigned n; } ipa_init_ctx_t;
+
+static DWORD WINAPI ipa_init_thread(LPVOID p)
+{
+    ipa_init_ctx_t *c = (ipa_init_ctx_t *)p;
+    gQueryMs = 15000;
+    int qr = -1;
+    for (int try = 0; try < 3; try++) {
+        qr = query(c->fd, &c->ms, "IPA INIT_DRIVER", 0x21, c->t, (uint16_t)c->n);
+        if (qr == 0 || qr == -3) break;
+        Sleep(2000);
+    }
+    gQueryMs = 3000;
+    if (qr == 0) {
+        uint8_t ind[14] = { 4, 1, 0, 0x22, 0, 7, 0, 0x02, 4, 0, 0, 0, 0, 0 };   /* INIT_COMPLETE ind, status ok */
+        printf("  INIT_DRIVER rc=0; INIT_COMPLETE ind rc=%d\n", q_sendto(c->srv, ind, sizeof(ind), 0, &c->to, sizeof(c->to)));
+    } else {
+        printf("  INIT_DRIVER rc=%d; skipping INIT_COMPLETE ind\n", qr);
+    }
+    free(c);
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
+    setvbuf(stdout, NULL, _IONBF, 0);   /* live output over ssh */
     HMODULE h = LoadLibraryA("qsocketipcrum.dll");
     if (!h) { printf("LoadLibrary qsocketipcrum.dll failed: %lu\n", GetLastError()); return 1; }
     q_socket = (void *)GetProcAddress(h, "qsocket");
@@ -163,11 +206,81 @@ int main(int argc, char **argv)
     q_find = (void *)GetProcAddress(h, "ipcr_find_name");
     q_sendto = (void *)GetProcAddress(h, "qsendto");
     q_recvfrom = (void *)GetProcAddress(h, "qrecvfrom");
+    q_bind = (void *)GetProcAddress(h, "qbind");
     if (!q_socket || !q_close || !q_find || !q_sendto || !q_recvfrom) { printf("missing export\n"); return 1; }
 
     int fd = q_socket(27, 2, 0);
     printf("qsocket = %d\n", fd);
     if (fd < 0) return 2;
+
+    /* ipasvc [s]: IPA QMI handshake probe (no IPA hardware access). Look up the modem's IPA service (0x31; instance
+     * field = version | instance << 8, modem = instance 2), publish the AP side (0x31, version 1 instance 1) with qbind,
+     * then log every message the modem sends (ids only) and answer requests with a bare success. Linux ipa_qmi.c msgs:
+     * 0x20 INDICATION_REGISTER, 0x21 INIT_DRIVER, 0x22 INIT_COMPLETE ind, 0x35 DRIVER_INIT_COMPLETE. */
+    if (argc > 1 && !strcmp(argv[1], "ipasvc")) {
+        int secs = argc > 2 ? atoi(argv[2]) : 90, doInit = argc > 3 && !strcmp(argv[3], "init");
+        static const uint32_t insts[] = { 0x201, 0x101, 0x001, 0x002, 0x200, 0x100 };
+        for (unsigned i = 0; i < sizeof(insts) / sizeof(insts[0]); i++) {
+            ipcr_name_t nm = { 0x31, insts[i] }; ipcr_addr_t a2[4] = {0}; uint32_t in2[4] = {0}, cnt = 4;
+            int rc = q_find(fd, &nm, a2, in2, &cnt, 1);
+            if (rc > 0 || cnt) for (uint32_t j = 0; j < cnt && j < 4; j++) if (a2[j].port.node || a2[j].port.port)
+                printf("svc 0x31 inst 0x%03x -> node %u port %u\n", insts[i], a2[j].port.node, a2[j].port.port);
+        }
+        int srv = q_socket(27, 2, 0);
+        ipcr_addr_t me = {0}; me.family = 27; me.type = 1; me.name.service = 0x31; me.name.instance = 0x101;
+        int b = q_bind ? q_bind(srv, &me, sizeof(me)) : -99;
+        printf("qbind(0x31, 0x101) = %d; listening %d s\n", b, secs);
+        DWORD end = GetTickCount() + (DWORD)secs * 1000;
+        while (b >= 0 && GetTickCount() < end) {
+            rx_t r = { .fd = srv }; HANDLE th = CreateThread(NULL, 0, rx_thread, &r, 0, NULL);
+            if (WaitForSingleObject(th, 5000) != WAIT_OBJECT_0) { TerminateThread(th, 1); CloseHandle(th); continue; }
+            CloseHandle(th);
+            if (r.len < 7) { printf("recv %d\n", r.len); continue; }
+            uint8_t type = r.buf[0]; uint16_t txn = (uint16_t)(r.buf[1] | r.buf[2] << 8), msg = (uint16_t)(r.buf[3] | r.buf[4] << 8), len = (uint16_t)(r.buf[5] | r.buf[6] << 8);
+            printf("from node %u port %u: type %u txn %u msg 0x%04x len %u\n", r.from.port.node, r.from.port.port, type, txn, msg, len);
+            if (len > 0 && 7u + len <= (unsigned)r.len) {
+                const uint8_t *oldAllow = gAllow; unsigned oldN = gAllowN;
+                gAllow = NULL; gAllowN = 0;
+                print_tlvs(r.buf + 7, len);
+                gAllow = oldAllow; gAllowN = oldN;
+            }
+            if (type == 0) {   /* request -> success response */
+                uint8_t rsp[14] = { 2, (uint8_t)txn, (uint8_t)(txn >> 8), (uint8_t)msg, (uint8_t)(msg >> 8), 7, 0, 0x02, 4, 0, 0, 0, 0, 0 };
+                ipcr_addr_t to = r.from; to.family = 27; to.type = 0;
+                printf("  -> success response rc=%d\n", q_sendto(srv, rsp, sizeof(rsp), 0, &to, sizeof(to)));
+                if (msg == 0x20 && doInit) {   /* modem registered: INIT_DRIVER to its server, then INIT_COMPLETE ind */
+                    ipcr_addr_t ms; uint32_t mi = 0;
+                    if (find_remote(fd, 0x31, &ms, &mi) != 0) { printf("  modem IPA server not found\n"); continue; }
+                    ms.family = 27; ms.type = 0;
+                    printf("  modem IPA server: node %u port %u inst 0x%x\n", ms.port.node, ms.port.port, mi);
+                    /* v5.2 SRAM layout (upstream ipa_data-v5.2.c), M = 0 (Android gen_reg: SHARED_MEM_RESTRICTED 0) */
+                    uint8_t t[200]; unsigned n = 0;
+                    #define TLV32(ty, v) do { t[n++] = (ty); t[n++] = 4; t[n++] = 0; uint32_t x_ = (v); memcpy(t + n, &x_, 4); n += 4; } while (0)
+                    #define TLV2(ty, a, b) do { t[n++] = (ty); t[n++] = 8; t[n++] = 0; uint32_t x_[2] = { (a), (b) }; memcpy(t + n, x_, 8); n += 8; } while (0)
+                    TLV32(0x10, 3);                  /* platform MSM_ANDROID */
+                    TLV2(0x11, 0x708, 0x947);        /* modem header */
+                    TLV2(0x12, 0x528, 10); TLV2(0x13, 0x668, 10);
+                    TLV32(0x14, 0x308); TLV32(0x15, 0x408);
+                    TLV2(0x16, 0x2898, 0xD48);       /* modem mem */
+                    TLV32(0x17, 18);                 /* ctrl_comm_dest_end_pt = AP_MODEM_RX */
+                    t[n++] = 0x18; t[n++] = 1; t[n++] = 0; t[n++] = 1;   /* skip_uc_load = 1 (test if INIT_DRIVER hangs on uC load) */
+                    TLV2(0x19, 0xB40, 0x165F);       /* modem proc ctx */
+                    TLV2(0x1B, 0x488, 10); TLV2(0x1C, 0x5C8, 10);
+                    TLV32(0x1D, 0x288); TLV32(0x1E, 0x388);
+                    TLV32(0x1F, 0x1868); TLV32(0x20, 0x60);
+                    TLV32(0x21, 0x2870); TLV32(0x22, 0x20);
+                    ipa_init_ctx_t *ctx = calloc(1, sizeof(*ctx));
+                    if (ctx) {
+                        ctx->fd = fd; ctx->srv = srv; ctx->ms = ms; ctx->to = to;
+                        memcpy(ctx->t, t, n); ctx->n = n;
+                        HANDLE ith = CreateThread(NULL, 0, ipa_init_thread, ctx, 0, NULL);
+                        if (ith) CloseHandle(ith); else free(ctx);
+                    }
+                }
+            }
+        }
+        q_close(srv);
+    }
 
     if (argc > 1 && !strcmp(argv[1], "scan")) {
         unsigned hits = 0;
@@ -268,6 +381,186 @@ int main(int argc, char **argv)
         };
         for (unsigned i = 0; i < sizeof(c) / sizeof(c[0]); i++) {
             ran++; ok += query(fd, &addr[c[i].svc], c[i].n, c[i].msg, NULL, 0) == 0;
+        }
+    }
+
+    /* slots / uimcfg / provision: UIM slot status (no ICCID printed), auto-selection config, and activate provisioning
+     * sessions (card 1 USIM -> primary GW, card 2 USIM -> secondary GW) like Android's RIL does in DSDS. */
+    if (argc > 1 && (!strcmp(argv[1], "slots") || !strcmp(argv[1], "uimcfg") || !strcmp(argv[1], "provision")) && have[3]) {
+        if (!strcmp(argv[1], "slots")) {
+            uint8_t req[7] = { 0, 0x61, 0, 0x47, 0, 0, 0 }; q_sendto(fd, req, 7, 0, &addr[3], sizeof(addr[3]));
+            rx_t r = { .fd = fd }; HANDLE th = CreateThread(NULL, 0, rx_thread, &r, 0, NULL);
+            if (WaitForSingleObject(th, 3000) == WAIT_OBJECT_0 && r.len > 7) {
+                const uint8_t *b = r.buf + 7; unsigned n = (unsigned)r.len - 7;
+                for (unsigned off = 0; off + 3 <= n;) { uint8_t t = b[off]; uint16_t l = (uint16_t)(b[off+1] | b[off+2] << 8); const uint8_t *v = b + off + 3;
+                    if (t == 0x02 && l >= 4) printf("result %u error 0x%04x\n", v[0] | v[1] << 8, v[2] | v[3] << 8);
+                    if (t == 0x10 && l >= 1) { unsigned c = v[0], o = 1;
+                        for (unsigned i = 0; i < c && o + 10 <= l; i++) { uint32_t cs = v[o] | v[o+1] << 8, ss = v[o+4] | v[o+5] << 8; uint8_t ls = v[o+8], il = v[o+9];
+                            printf("physical slot %u: card %s, slot %s, logical slot %u (ICCID %u bytes, hidden)\n", i + 1,
+                                   cs == 2 ? "PRESENT" : cs == 1 ? "ABSENT" : "unknown", ss ? "ACTIVE" : "inactive", ls, il); o += 10u + il; } }
+                    off += 3u + l; }
+            } else TerminateThread(th, 1);
+            CloseHandle(th);
+        } else if (!strcmp(argv[1], "uimcfg")) {
+            static const uint8_t m[] = { 0x10, 4, 0, 0x07, 0, 0, 0 };
+            static const uint8_t allow[] = { 0x10, 0x12 }; gAllow = allow; gAllowN = sizeof(allow);
+            query(fd, &addr[3], "UIM Get Configuration (0x10 auto-selection, 0x12 halt subscription)", 0x003A, m, sizeof(m));
+            gAllow = NULL;
+        } else {   /* provision */
+            uint8_t req[7] = { 0, 0x62, 0, 0x2F, 0, 0, 0 }; q_sendto(fd, req, 7, 0, &addr[3], sizeof(addr[3]));
+            rx_t r = { .fd = fd }; HANDLE th = CreateThread(NULL, 0, rx_thread, &r, 0, NULL);
+            int got = WaitForSingleObject(th, 3000) == WAIT_OBJECT_0 && r.len > 7; if (!got) TerminateThread(th, 1); CloseHandle(th);
+            const uint8_t *cs = NULL; unsigned csl = 0;
+            for (unsigned off = 0; got && off + 3 <= (unsigned)r.len - 7;) { const uint8_t *b = r.buf + 7; uint16_t l = (uint16_t)(b[off+1] | b[off+2] << 8);
+                if (b[off] == 0x10) { cs = b + off + 3; csl = l; } off += 3u + l; }
+            if (!cs || csl < 9) { printf("provision: no card status\n"); }
+            else { unsigned o = 8, cards = cs[o++];
+                printf("card status: %u card(s), primary GW index %02x%02x, secondary GW index %02x%02x\n", cards, cs[1], cs[0], cs[5], cs[4]);
+                for (unsigned c = 0; c < cards && o + 6 <= csl; c++) {
+                    uint8_t cstate = cs[o]; unsigned apps = cs[o + 5]; o += 6;
+                    for (unsigned a2 = 0; a2 < apps && o + 7 <= csl; a2++) {
+                        uint8_t type = cs[o], st = cs[o + 1], al = cs[o + 6]; const uint8_t *aid = cs + o + 7;
+                        printf("card %u (state %u) app %u: type %u state %u aid %u bytes\n", c, cstate, a2, type, st, al);
+                        if (type == 2 && a2 == 0) {   /* first USIM of the card */
+                            uint8_t t[64]; unsigned k = 0; uint8_t session = c == 0 ? 0 : 2;   /* primary GW / secondary GW */
+                            t[k++] = 0x01; t[k++] = 2; t[k++] = 0; t[k++] = session; t[k++] = 1;
+                            t[k++] = 0x10; t[k++] = (uint8_t)(2 + al); t[k++] = 0; t[k++] = (uint8_t)(c + 1); t[k++] = al; memcpy(t + k, aid, al); k += al;
+                            char nm[64]; sprintf(nm, "UIM Change Provisioning Session (card %u -> %s)", c + 1, session ? "secondary GW" : "primary GW");
+                            ran++; ok += query(fd, &addr[3], nm, 0x0038, t, (uint16_t)k) == 0;
+                            if (argc > 2 && !strcmp(argv[2], "cs") && c == 0) {   /* race the data setup: CS-only right after activation */
+                                static const uint8_t cs[] = { 0x17, 1, 0, 0,  0x18, 4, 0, 0, 0, 0, 0,  0x11, 2, 0, 0x0C, 0 };
+                                for (int tries = 0; tries < 10; tries++) {
+                                    query(fd, &addr[1], "NAS Set SSP (CS only, GSM+UMTS) after activation", 0x0033, cs, sizeof(cs));
+                                    static const uint8_t al[] = { 0x11, 0x18 }; gAllow = al; gAllowN = sizeof(al);
+                                    query(fd, &addr[1], "NAS Get SSP", 0x0034, NULL, 0); gAllow = NULL;
+                                    Sleep(500);
+                                }
+                            }
+                        }
+                        o += 7u + al + 7u;
+                    }
+                }
+            }
+        }
+    }
+
+    /* deprovision [0|2]: UIM Change Provisioning Session, activate = 0 (default session 0 = primary GW = card 1). */
+    if (argc > 1 && !strcmp(argv[1], "deprovision") && have[3]) {
+        uint8_t t[5] = { 0x01, 2, 0, (uint8_t)(argc > 2 ? atoi(argv[2]) : 0), 0 };
+        ran++; ok += query(fd, &addr[3], "UIM Change Provisioning Session (deactivate)", 0x0038, t, sizeof(t)) == 0;
+    }
+
+    /* msisdn: DMS Get MSISDN (0x0024) -> the active SIM's own number, printed to stdout only (never log it). */
+    if (argc > 1 && !strcmp(argv[1], "msisdn") && have[0]) {
+        static const uint8_t allow[] = { 0x01 }; gAllow = allow; gAllowN = sizeof(allow);
+        query(fd, &addr[0], "DMS Get MSISDN (screen only)", 0x0024, NULL, 0);
+        gAllow = NULL;
+    }
+
+    /* smsraw <hexpdu>: WMS Raw Send (0x0020), format 6 GSM/WCDMA PP. PDU built on the PC (sms_decode.encode_submit). */
+    if (argc > 2 && !strcmp(argv[1], "smsraw") && have[2]) {
+        uint8_t t[300]; size_t hl = strlen(argv[2]), pl = hl / 2; unsigned k = 0;
+        if (pl == 0 || pl > 250) { printf("smsraw: bad pdu\n"); }
+        else {
+            t[k++] = 0x01; t[k++] = (uint8_t)(3 + pl); t[k++] = 0; t[k++] = 6; t[k++] = (uint8_t)pl; t[k++] = (uint8_t)(pl >> 8);
+            for (size_t i = 0; i < pl; i++) { unsigned v; sscanf(argv[2] + 2 * i, "%2x", &v); t[k++] = (uint8_t)v; }
+            static const uint8_t allow[] = { 0x01, 0x12, 0x13 }; gAllow = allow; gAllowN = sizeof(allow);
+            ran++; ok += query(fd, &addr[2], "WMS Raw Send (0x01 msg id, 0x12 RP/TP cause, 0x13 failure type)", 0x0020, t, (uint16_t)k) == 0;
+            gAllow = NULL;
+        }
+    }
+
+    /* sms [seconds]: WMS Set Event Report (new MT message), list counts on SIM/NV, then wait for a new SMS and print its raw
+     * PDU (stdout only, never logged by the tools). Decode on the PC with tools/modem/sms_decode.py. */
+    if (argc > 1 && !strcmp(argv[1], "sms") && have[2]) {
+        int secs = argc > 2 ? atoi(argv[2]) : 300;
+        static const uint8_t ev[] = { 0x10, 1, 0, 1 };
+        query(fd, &addr[2], "WMS Set Event Report (new MT)", 0x0001, ev, sizeof(ev));
+        for (uint8_t st = 0; st < 2; st++) {
+            uint8_t lm[] = { 0x01, 1, 0, st,  0x12, 1, 0, 1 };      /* storage UIM(0)/NV(1), mode GW */
+            static const uint8_t none[1] = { 0xFF }; gAllow = none; gAllowN = 0;
+            printf("storage %s: ", st ? "NV" : "UIM");
+            query(fd, &addr[2], "WMS List Messages (count only)", 0x0031, lm, sizeof(lm));
+            gAllow = NULL;
+        }
+        printf("waiting %d s for a new SMS ...\n", secs);
+        DWORD end = GetTickCount() + (DWORD)secs * 1000;
+        while (GetTickCount() < end) {
+            rx_t r = { .fd = fd }; HANDLE th = CreateThread(NULL, 0, rx_thread, &r, 0, NULL);
+            if (WaitForSingleObject(th, 5000) != WAIT_OBJECT_0) { TerminateThread(th, 1); CloseHandle(th); continue; }
+            CloseHandle(th);
+            if (r.len < 7 || r.buf[0] != 4 || (r.buf[3] | r.buf[4] << 8) != 0x0001) continue;
+            const uint8_t *b = r.buf + 7; unsigned n = (unsigned)r.len - 7;
+            for (unsigned off = 0; off + 3 <= n;) {
+                uint8_t t = b[off]; uint16_t l = (uint16_t)(b[off + 1] | b[off + 2] << 8); const uint8_t *v = b + off + 3;
+                if (t == 0x10 && l >= 5) {
+                    uint32_t idx = v[1] | v[2] << 8 | v[3] << 16 | (uint32_t)v[4] << 24;
+                    printf("NEW SMS: storage %u index %u\n", v[0], idx);
+                    uint8_t rr[] = { 0x01, 5, 0, v[0], (uint8_t)idx, (uint8_t)(idx >> 8), (uint8_t)(idx >> 16), (uint8_t)(idx >> 24),  0x10, 1, 0, 1 };
+                    uint8_t q[32]; memcpy(q, rr, sizeof(rr));
+                    uint8_t req[7 + sizeof(rr)] = { 0, 0x55, 0, 0x22, 0, sizeof(rr), 0 }; memcpy(req + 7, q, sizeof(rr));
+                    q_sendto(fd, req, sizeof(req), 0, &addr[2], sizeof(addr[2]));
+                    rx_t r2 = { .fd = fd }; HANDLE t2 = CreateThread(NULL, 0, rx_thread, &r2, 0, NULL);
+                    if (WaitForSingleObject(t2, 3000) == WAIT_OBJECT_0 && r2.len > 7) {
+                        const uint8_t *c = r2.buf + 7; unsigned m = (unsigned)r2.len - 7;
+                        for (unsigned o2 = 0; o2 + 3 <= m;) { uint8_t tt = c[o2]; uint16_t ll = (uint16_t)(c[o2 + 1] | c[o2 + 2] << 8);
+                            if (tt == 0x01 && ll >= 4) { const uint8_t *w = c + o2 + 3; uint16_t pl = (uint16_t)(w[2] | w[3] << 8);
+                                printf("PDU tag %u format %u len %u: ", w[0], w[1], pl);
+                                for (unsigned i = 0; i < pl && 4u + i < ll; i++) printf("%02X", w[4 + i]); printf("\n"); }
+                            o2 += 3u + ll; }
+                    } else { TerminateThread(t2, 1); printf("raw read: no reply\n"); }
+                    CloseHandle(t2);
+                }
+                if (t == 0x11 && l >= 8) { uint16_t pl = (uint16_t)(v[6] | v[7] << 8); printf("NEW SMS (transfer-only) len %u: ", pl);
+                    for (unsigned i = 0; i < pl && 8u + i < l; i++) printf("%02X", v[8 + i]); printf("\n"); }
+                off += 3u + l;
+            }
+        }
+    }
+
+    /* csonly: NAS Set System Selection Preference, power cycle only: service domain CS_ONLY (0) + RAT GSM|UMTS (0x0C).
+     * No PS attach => no default bearer => the modem never needs the (missing) IPA data path; SMS/voice over 2G/3G CS. */
+    if (argc > 1 && !strcmp(argv[1], "csonly") && have[1]) {
+        static const uint8_t t[] = { 0x17, 1, 0, 0,  0x18, 4, 0, 0, 0, 0, 0,  0x11, 2, 0, 0x0C, 0 };
+        ran++; ok += query(fd, &addr[1], "NAS Set System Selection Preference (CS only, GSM+UMTS)", 0x0033, t, sizeof(t)) == 0;
+        static const uint8_t allow[] = { 0x11, 0x18 }; gAllow = allow; gAllowN = sizeof(allow);
+        query(fd, &addr[1], "NAS Get System Selection Preference (0x11 mode, 0x18 domain)", 0x0034, NULL, 0);
+        gAllow = NULL;
+    }
+
+    /* datacentric: NAS Set System Selection Preference usage = DATA_CENTRIC (2) for this power cycle only (TLV 0x17 = 0).
+     * Without IMS a voice-centric UE drops LTE (3GPP 24.301); data-centric keeps LTE PS-only. Restore: voicecentric. */
+    if (argc > 1 && (!strcmp(argv[1], "datacentric") || !strcmp(argv[1], "voicecentric")) && have[1]) {
+        uint8_t usage = !strcmp(argv[1], "datacentric") ? 2 : 1;
+        uint8_t t[] = { 0x17, 1, 0, 0,  0x21, 4, 0, usage, 0, 0, 0 };
+        ran++; ok += query(fd, &addr[1], "NAS Set System Selection Preference (usage)", 0x0033, t, sizeof(t)) == 0;
+        query(fd, &addr[1], "NAS Get System Selection Preference", 0x0034, NULL, 0);
+    }
+
+    /* sysinfo: poll NAS Get System Info and decode LTE/NR5G service + registration reject cause (no cell/location ids). */
+    if (argc > 1 && !strcmp(argv[1], "sysinfo") && have[1]) {
+        for (int k = 0; k < 10; k++) {
+            uint8_t req[7] = { 0, (uint8_t)(0x70 + k), 0, 0x4D, 0x00, 0, 0 };
+            if (q_sendto(fd, req, 7, 0, &addr[1], sizeof(addr[1])) < 0) break;
+            rx_t r = { .fd = fd }; HANDLE th = CreateThread(NULL, 0, rx_thread, &r, 0, NULL);
+            if (WaitForSingleObject(th, 3000) != WAIT_OBJECT_0) { TerminateThread(th, 1); CloseHandle(th); printf("sysinfo: timeout\n"); continue; }
+            CloseHandle(th);
+            unsigned n = r.len > 7 ? (unsigned)r.len - 7 : 0; const uint8_t *b = r.buf + 7;
+            printf("[%2d] ", k);
+            for (unsigned off = 0; off + 3 <= n;) {
+                uint8_t t = b[off]; uint16_t l = (uint16_t)(b[off + 1] | b[off + 2] << 8); const uint8_t *v = b + off + 3;
+                if (off + 3 + l > n) break;
+                if (t == 0x14 && l >= 2) printf("LTE srv %u/true %u  ", v[0], v[1]);
+                if (t == 0x4A && l >= 2) printf("NR5G srv %u/true %u  ", v[0], v[1]);
+                if (t == 0x19 && l >= 26) printf("LTE dom %u cap %u roam %u forb %u | reject valid %u domain %u CAUSE %u | plmn %.3s-%.3s  ",
+                                                v[1], v[3], v[5], v[7], v[16], v[17], v[18], (const char *)v + 20, (const char *)v + 23);
+                if (t == 0x21 && l >= 1) printf("voice-support %u  ", v[0]);
+                if (t == 0x2A && l >= 4) printf("voice-domain %u  ", v[0]);
+                if (t == 0x27 && l >= 4) printf("SIM-reject %u  ", v[0]);
+                off += 3u + l;
+            }
+            printf("\n");
+            Sleep(6000);
         }
     }
 

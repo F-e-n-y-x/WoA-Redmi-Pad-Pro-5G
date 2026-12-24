@@ -1,0 +1,25 @@
+00:57:44.601 --- start
+18:35:12.568 EFS disk 5: IsOffline=False IsReadOnly=False
+18:35:13.376 IOCTL_RUAN_BOOT_MPSS ok=1 err=0
+[DMS Get Operating Mode] msg 0x002d -> node 0 port 87: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 1: 00 
+[UIM Get Card Status] msg 0x002f -> node 0 port 77: send rc=7
+[DMS Get Capabilities] msg 0x0020 -> node 0 port 87: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 15: 00 00 00 00 00 00 00 00 04 02 04 04 05 08 0a 
+[DMS Get Band Capabilities] msg 0x0045 -> node 0 port 87: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 8: 80 01 e8 0c 00 00 02 00 
+[NAS Get RF Band Information] msg 0x0031 -> node 0 port 70: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x01 len 6: 01 0c 01 01 5e 63 
+[NAS Get Signal Strength] msg 0x0020 -> node 0 port 70: send rc=7
+    TIMEOUT (3 s, no reply)
+[NAS Get Serving System] msg 0x0024 -> node 0 port 70: send rc=7
+    TIMEOUT (3 s, no reply)
+[NAS Get System Info] msg 0x004d -> node 0 port 70: send rc=7
+    TIMEOUT (3 s, no reply)
+[WMS Get Routes] msg 0x0033 -> node 0 port 83: send rc=7
+    TIMEOUT (3 s, no reply)
+RESULT: FAIL (0/7 queries succeeded)

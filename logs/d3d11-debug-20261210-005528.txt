@@ -1,0 +1,173 @@
+132.421s device Error inf oem62.inf store C:\Windows\System32\DriverStore\FileRepository\ruanwddm.inf_arm64_d5cf23514368ed22
+132.687s umd now A7111ED8C0ECB849 (want A7111ED8C0ECB849)
+132.812s   | Microsoft PnP Utility
+132.812s   | 
+132.828s   | Restarting device:         ACPI\RUAN0016\0
+132.828s   | Device restarted successfully.
+132.828s   | 
+132.828s exit 0x00000000: C:\Windows\System32\pnputil.exe /restart-device "ACPI\RUAN0016\0"
+141.218s device after restart: Error
+141.265s   | D3DKMTEnumAdapters2 -> 00000000
+141.265s   | adapter 0: luid 00000000:000089b9 sources 0 umd-private -> 00000000 dword0 00000002
+141.265s   | adapter 1: luid 00000000:000089f3 sources 0 umd-private -> 00000000 dword0 00000002
+141.265s   | no ruanwddm adapter (UMDRIVERPRIVATE magic) found
+141.265s exit 0x00000003: C:\ProgramData\ruan\wddm\wddmtest.exe vram
+141.484s   | D3DKMTEnumAdapters2 -> 00000000
+141.484s   | adapter 0: luid 00000000:000089b9 sources 0 umd-private -> 00000000 dword0 00000002
+141.484s   | adapter 1: luid 00000000:000089f3 sources 0 umd-private -> 00000000 dword0 00000002
+141.484s   | no ruanwddm adapter (UMDRIVERPRIVATE magic) found
+141.5s exit 0x: C:\ProgramData\ruan\umd-debug\d3d11test.exe 
+--- umd-debug.txt
+--- KMD Status (new lines)
+msm: escape nr 42 ok (#2)
+msm: escape nr 43 ok (#2)
+msm: escape nr 1001 ok (#2)
+msm: escape nr 40 -> -22
+CreateDevice (flags 0) pid 0000000000000660 -> FFFF9304C7AFFBF0
+disp: ControlVsync en=1
+msm: escape nr 42 ok (#3)
+msm: escape nr 43 ok (#3)
+msm: escape nr 1001 ok (#3)
+msm: escape nr 4a ok (#3)
+CreateContext node 0 (flags 0, inCaps 0)
+paging MAP_APERTURE alloc 0000000000000000 seg 1 page 0 x16 pfn0 893419 -> 00000000
+paging MAP_APERTURE alloc 0000000000000000 seg 1 page 16 x16 pfn0 89341f -> 00000000
+msm: escape nr 46 ok (#1)
+msm: escape nr 1002 ok (#1)
+msm: BO iova 54402000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: escape nr 9 ok (#1)
+paging UNMAP_APERTURE seg 1 page 16 x16 -> 00000000
+paging UNMAP_APERTURE seg 1 page 0 x16 -> 00000000
+DestroyContext
+DestroyDevice FFFF9304C7AFFBF0 in pid 0000000000000660
+msm: device of pid 0000000000000660 destroyed in its own context (process exited 0): 0 BOs freed, leaked total 1 | escapes ver 1 param 15 new 27 info 26 submit 1 wait 0 qnew 3 close 1 mmap 26 munmap 1 fails 1 | seq 1 gpu 0 | ring wraps 0 f
+disp: ControlVsync en=0
+disp: ControlVsync en=0
+DestroyDevice FFFF9304C7AFF890 in pid 0000000000000660
+msm: BO iova 54002000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54403000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54805000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c0c000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c10000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c11000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c12000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c13000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c14000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c15000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c16000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c17000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c18000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c19000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: BO iova 54c1a000 busy (fence 1, gpu at 0): pages kept (leaked)
+msm: device of pid 0000000000000660 destroyed in its own context (process exited 0): 26 BOs freed, leaked total 16 | escapes ver 1 param 15 new 27 info 26 submit 1 wait 0 qnew 3 close 1 mmap 26 munmap 1 fails 1 | seq 1 gpu 0 | ring wraps 0
+CreateDevice (flags 0) pid 0000000000001A48 -> FFFF9304C7AFFC10
+msm: escape nr 1000 ok (#2)
+msm: escape nr 4b ok (#2)
+msm: escape nr 40 -> -22
+CreateDevice (flags 0) pid 0000000000001A48 -> FFFF9304C7AFEEF0
+disp: ControlVsync en=1
+CreateContext node 0 (flags 0, inCaps 0)
+paging MAP_APERTURE alloc 0000000000000000 seg 1 page 0 x16 pfn0 8224d5 -> 00000000
+paging MAP_APERTURE alloc 0000000000000000 seg 1 page 16 x16 pfn0 8224df -> 00000000
+msm: escape nr 46 ok (#2)
+msm: escape nr 1002 ok (#2)
+msm: BO iova 54803000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: escape nr 9 ok (#2)
+paging UNMAP_APERTURE seg 1 page 16 x16 -> 00000000
+paging UNMAP_APERTURE seg 1 page 0 x16 -> 00000000
+DestroyContext
+DestroyDevice FFFF9304C7AFEEF0 in pid 0000000000001A48
+msm: device of pid 0000000000001A48 destroyed in its own context (process exited 0): 0 BOs freed, leaked total 17 | escapes ver 2 param 30 new 54 info 52 submit 2 wait 0 qnew 6 close 2 mmap 52 munmap 2 fails 2 | seq 2 gpu 0 | ring wraps 0 
+disp: ControlVsync en=0
+disp: ControlVsync en=0
+DestroyDevice FFFF9304C7AFFC10 in pid 0000000000001A48
+msm: BO iova 54c1b000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 5501b000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 5541b000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 5581c000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 55820000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 55821000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 55822000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 55823000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 55824000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 55825000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 55826000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 55827000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 55828000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 55829000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: BO iova 5582a000 busy (fence 2, gpu at 0): pages kept (leaked)
+msm: device of pid 0000000000001A48 destroyed in its own context (process exited 0): 26 BOs freed, leaked total 32 | escapes ver 2 param 30 new 54 info 52 submit 2 wait 0 qnew 6 close 2 mmap 52 munmap 2 fails 2 | seq 2 gpu 0 | ring wraps 0
+CreateDevice (flags 2) pid 0000000000000C7C -> FFFF9304C7AFEE10
+CreateContext node 0 (flags 2, inCaps 0)
+paging MAP_APERTURE alloc 0000000000000000 seg 1 page 0 x16 pfn0 893411 -> 00000000
+paging MAP_APERTURE alloc 0000000000000000 seg 1 page 16 x16 pfn0 89341f -> 00000000
+CreateAllocation[0]: DISP 1600x2560 fmt 21 (16384000 bytes) -> FFFF9304C83E5090
+OpenAllocation x1 (create 1)
+paging FILL seg 2 addr 10000000 (off 0) len 16384000 pat 00000000
+CreateAllocation[0]: DISP 1600x2560 fmt 21 (16384000 bytes) -> FFFF9304C83E50C0
+OpenAllocation x1 (create 1)
+paging FILL seg 2 addr 10fa0000 (off fa0000) len 16384000 pat 00000000
+disp: CommitVidPn 1600x2560 pitch 6400 fmt 21 primary FFFF9304C83E5090
+disp: SetAddr seg 2 addr 10000000
+disp: SetVisibility 1
+Present[1]: flags 1 src FFFF9304C83E50C0(s2:10fa0000) dst FFFF9304C83E5090(s2:10000000) rects 1 direct=1
+disp: SetAddr seg 2 addr 10000000
+ResetEngine (TDR): sub 2 cmp 1 fpg 1 irqs 5/4 | rptr 69/126 rbbm 00800005 fault 00000000 | p 1 (0+0 off 0) seg 2 pa 10000000 dw 703d8003 10000000 00000000 600d600d
+  GpuCoreRestart -> 00000000
+disp: SetVisibility 1
+ResetFromTimeout (TDR): sub 2 cmp 2 fpg 2 irqs 5/4 | rptr 20/20 rbbm 00000001 fault 00000000 | p 1 (0+0 off 0) seg 2 pa 10000000 dw 703d8003 10000000 00000000 600d600d
+  GpuCoreRestart -> 00000000
+paging UNMAP_APERTURE seg 1 page 0 x16 -> 00000000
+paging UNMAP_APERTURE seg 1 page 16 x16 -> 00000000
+paging op 2 skipped
+paging op 2 skipped
+DestroyContext
+DestroyAllocation x1
+  so far: patches 1 (last allocation segment 2 pa 10000000), ring IBs 2, fence-only 0, ring full 0, submits 2, last submitted 2, completed 2, fence page 2, rptr 16/16 rbbm 00000001 cp_hw_fault 00000000, paging ops 21, preempts 1
+  last IB 50010000 x3 dwords, DMA head after Patch: 703d8003 10000000 00000000 600d600d 00000000 00000000
+DestroyAllocation x1
+  so far: patches 1 (last allocation segment 2 pa 10000000), ring IBs 2, fence-only 0, ring full 0, submits 2, last submitted 2, completed 2, fence page 2, rptr 16/16 rbbm 00000001 cp_hw_fault 00000000, paging ops 21, preempts 1
+  last IB 50010000 x3 dwords, DMA head after Patch: 703d8003 10000000 00000000 600d600d 00000000 00000000
+DestroyDevice FFFF9304C7AFEE10 in pid 0000000000000C7C
+msm: device of pid 0000000000000C7C destroyed in its own context (process exited 0): 0 BOs freed, leaked total 32 | escapes ver 2 param 30 new 54 info 52 submit 2 wait 0 qnew 6 close 2 mmap 52 munmap 2 fails 2 | seq 2 gpu 0 | ring wraps 0 
+CreateDevice (flags 2) pid 0000000000000C7C -> FFFF9304C7BFFBF0
+CreateContext node 0 (flags 2, inCaps 0)
+paging MAP_APERTURE alloc 0000000000000000 seg 1 page 0 x16 pfn0 893410 -> 00000000
+paging MAP_APERTURE alloc 0000000000000000 seg 1 page 16 x16 pfn0 893419 -> 00000000
+SetPointerPosition
+disp: SetVisibility 0
+CreateAllocation[0]: DISP 1600x2560 fmt 21 (16384000 bytes) -> FFFF9304C83EB8D0
+OpenAllocation x1 (create 1)
+paging FILL seg 2 addr 10000000 (off 0) len 16384000 pat 00000000
+CreateAllocation[0]: DISP 1600x2560 fmt 21 (16384000 bytes) -> FFFF9304C83DCF90
+OpenAllocation x1 (create 1)
+paging FILL seg 2 addr 10fa0000 (off fa0000) len 16384000 pat 00000000
+disp: CommitVidPn 1600x2560 pitch 6400 fmt 21 primary FFFF9304C83EB8D0
+disp: SetAddr seg 2 addr 10000000
+disp: SetVisibility 1
+Present[2]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[3]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[4]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[5]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[6]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[7]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[8]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[9]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[10]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[11]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[12]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[13]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[14]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[15]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[16]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[17]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[18]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[19]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+Present[20]: flags 1 src FFFF9304C83DCF90(s2:10fa0000) dst FFFF9304C83EB8D0(s2:10000000) rects 1 direct=1
+SetPointerPosition
+disp: SetVisibility 0
+paging op 2 skipped
+DestroyAllocation x1
+  so far: patches 1 (last allocation segment 2 pa 10000000), ring IBs 4875, fence-only 0, ring full 0, submits 4875, last submitted 4875, completed 4875, fence page 4875, rptr 4074/4074 rbbm 00000001 cp_hw_fault 00000000, paging ops 26, pr
+--- crash events
+DONE

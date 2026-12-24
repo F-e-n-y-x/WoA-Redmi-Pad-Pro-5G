@@ -1,2 +1,6 @@
 app/RuanControl/bin/
 app/RuanControl/obj/
+
+# Local test photos and screenshots: private
+testing/
+__pycache__/

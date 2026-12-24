@@ -668,3 +668,50 @@ modem desk step (research/modem-ipab-if.md), first L3 boot after a zap boot once
 - **Next:** See `windows/MODEM-STATE.md` — patch `AMSS` PEP push (`0xC000003B`) in `qcsubsys7280.sys`, reinstall `qcsubsys`, verify `ACPI\QCOM0A1C` Started + QRTR services, then M3 (with explicit EFS-write OK) -> M4a -> M4b.
 
 - 2026-12-08 00:45: GitHub repo F-e-n-y-x/WoA-Redmi-Pad-Pro-5G (private) updated to b710957: new public README = windows/docs/README.github.md (on-device screenshots in docs/screenshots/, captured with tools/readme-shots.ps1 via an elevated /it scheduled task), windows/README.md -> PLAN.md, testing/ excluded. Push = sudo in /DATA/tank/ruan-win/gh-woa (root has gh auth), author F-e-n-y-x noreply.
+- 2026-12-08 01:05: GitHub prepared for public: MIT LICENSE, THIRD-PARTY-NOTICES.md, README security notes; history squashed to one clean commit 6ae9891 (only ref on GitHub; old history kept locally as branch backup-pre-squash-20261208 in /DATA/tank/ruan-win/gh-woa). Future syncs: `GH_EXPORT_SECRET_RE=<regex> bash windows/tools/gh-export.sh` (ids in ~/.config/gh-export-ids, never in repo), then rsync into gh-woa + push as F-e-n-y-x with Claude co-author.
+
+## CHECKPOINT 2026-12-09 23:25 IST (Claude, paused on user request "save and stop")
+- **Modem:** handed over — `handover-2026-12-09-modem/HANDOVER.md` (IPA gate: INIT_DRIVER passes the A7 check, then GSI channel
+  assert; needs IPA clock + GSI fw PAS 15). Daily boot currently asserts at modem start (likely Airtel auto-activation; see handover §1).
+- **Bluetooth:** B1 PASS (chip answers HCI in UEFI); in Windows the HW is up but BTH0 Code 10. Root cause found by RE: qcuart rejects
+  UartSerialBusV2 (RevisionID 2). Fix built, untested: `out/uefi-mpss5.img` (= mpss4 + BTH0 `UartSerialBus` V1). Details
+  research/bluetooth.md §9.
+- **Tablet now:** last action = `fastboot boot uefi-mpss5.img` from Android at ~23:22; result not checked (may be in Windows or fell
+  back to Android). Windows task **RuanMpssBoot is DISABLED** (re-enable: `schtasks /change /tn RuanMpssBoot /enable`).
+  BT debug registry: class key `{e0cbf06c…}\0000\Parameters` re-filled from the INF + BtLogEnabled 1; `Services\qcbtuart\parameters`
+  and `Services\QcBluetooth\Parameters` debug values added (harmless). Leftover one-shot tasks RuanBtProbe/RuanBtDbg/RuanQcuartWpp
+  (scheduled 23:59 once: they would re-run the probes; delete with `schtasks /delete /f /tn <name>`).
+- 23:30: mpss5 booted to Windows; **BTH0 Status OK** (fix confirmed); radio child not yet seen. Leftover test tasks deleted. Next: btlog.log → radio child → pair (B4). mpss5 is a candidate new daily image (modem side identical to mpss4).
+
+## CHECKPOINT 2026-12-10 00:50 IST (Claude)
+- **Bluetooth radio WORKS** on `out/uefi-mpss5.img` (= mpss4 + BTH0 UartSerialBus V1) + class-key `SWInBandSleepEnabled = 1`
+  (registry only; INF patch/package not yet updated). Verified on 3 fresh boots: "Qualcomm(R) Bluetooth Radio Driver" + MS BT
+  enumerators OK, bthserv Running. Pairing (B4) not tried yet. research/bluetooth.md §9.
+- **Ruan Fixes remembers brightness** (app build 2026-12-10 00:41, deployed): every SET writes `C:\ProgramData\ruan\brightness.txt`;
+  `--tray` start restores it after 3 s (floor 10 %). Start trail: `C:\ProgramData\ruan\ruancontrol-start.txt`. Verified on a cold logon
+  (level 966 = 60 %). The logon start had been killed every boot by MY leftover logon task `RuanShots` (readme-shots.ps1 line 29
+  Stop-Process RuanControl) since 12-08 — task deleted, script moved to C:\ruan\old\.
+- **Registry writes in SOFTWARE and the user hive do NOT survive a fast reset** [V]: HKCU value, HKLM\SOFTWARE value and scheduled-task
+  deletions (RuanShots, RuanIpaA1, RuanOneShot came back) were lost even after flush.ps1 (RegFlushKey) + 15-20 s wait; NTUSER.DAT last
+  written 2026-12-08 00:51. SYSTEM-hive values (BT class key) and plain files DID survive. Cause unknown. Rule until fixed: persist
+  settings in files; neutralize tasks by moving their script files.
+- Tablet: Windows on uefi-mpss5 (192.168.10.108). RuanMpssBoot DISABLED (modem off: Airtel auto-activation crash; see modem handover).
+  Leftover test scripts moved to C:\ruan\old\.
+
+## CHECKPOINT 2026-12-10 06:55 IST (Claude, user: "save and stop")
+- **Base image: `out/uefi-all4.img`** (BOOT-IMAGE.md): 3/3 boots; IP0-only IPA vote, USB0 host, no DBG2, boost off.
+- BCD: agy's `debug on` + `loadoptions EEM` broke all1/all2 boots → fixed offline (backup /DATA/tank/ruan-win/backup/20261210/BCD.before-debugoff).
+- Restarts: every restart since 12-08 ends in Kernel-Power 41 (shutdown hangs ~10 min, then hard reset). Clean restart persists all hives;
+  fast reset loses SOFTWARE/HKCU. Next: bisect the shutdown hang (modem AMSS/IPAB vs Bluetooth; the GPU-only image restarted in 18 s).
+- Modem: ruanipab **1.0.0.12** (pipes UL 2 / DL 18, PipeId diag) installed on the tablet; IPAB cellular adapter ENABLED. With qmi_probe
+  ipasvc init: `ipa_sio.c:1751` gone → next assert `ds_rmnet_meta_sm.c:5639: Assertion 0 failed` (~1 min after boot, before Airtel
+  provisioning). Research of 5639 started then stopped (next: what WDA/DPM data format Windows' Qualcomm stack sends vs Android).
+- Tablet now: Windows on uefi-all4 (192.168.10.151), modem crashed (test), RuanIpaA1 task deleted + script moved to C:\ruan\old\,
+  RuanMpssBoot disabled, ruanusbattach Start=4, ruanwddm Start=4. Last test log copy: C:\ruan\stage\ipa-a1-last.txt.
+- 2026-12-10 (user): SIM now **Jio only** (no Airtel) → Airtel provisioning dropped; modem targets = Jio SMS + data.
+
+## CHECKPOINT 2026-12-10 ~19:50 IST (Claude, user: "save and stop")
+- SIM: Jio only now. Android data reference saved: research/android-data/ (QMAPv5 agg 9, DPM DATA5_CNTL) for modem 5639.
+- **Restart hang root cause found**: bugcheck 0xA0/0xF0, endless `KeWaitForSingleObject` in `qcsubsys7280+0x220bc` (4/4 dumps) →
+  research/restart-hang.md. T1 (modem never started) still hangs. Next: T2 disable the AMSS instance ACPI\QCOM0A1C and restart.
+- Tablet: parked in FASTBOOT (T1 restart took 616 s). Debugger now on the tablet: C:\ruan\dbg (+ C:\ruan\sym).

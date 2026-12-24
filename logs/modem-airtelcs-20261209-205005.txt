@@ -1,0 +1,23 @@
+20:50:05 flush + fast reset
+20:51:00 fastboot after 2 s
+Finished. Total time: 0.345s
+20:52:42 windows up after 55 s
+20:53:03 --- csonly
+[NAS Set System Selection Preference (CS only, GSM+UMTS)] msg 0x0033 -> node 0 port 70: send rc=23
+    result: SUCCESS (status 0, error 0x0000)
+[NAS Get System Selection Preference (0x11 mode, 0x18 domain)] msg 0x0034 -> node 0 port 70: send rc=7
+    result: SUCCESS (status 0, error 0x0000)
+    TLV 0x11 len 2: 7f 00 
+    TLV 0x18 len 4: 02 00 00 00 
+20:53:04 --- provision
+card status: 1 card(s), primary GW index ffff, secondary GW index ffff
+card 0 (state 1) app 0: type 2 state 1 aid 16 bytes
+[UIM Change Provisioning Session (card 1 -> primary GW)] msg 0x0038 -> node 0 port 77: send rc=33
+    result: SUCCESS (status 0, error 0x0000)
+20:53:24 --- t+20 s
+SmemOk=1 428=0x0 435(f=1)=0x107
+Crash421 (size 256): ipa_sio.c:2854:IPA Assert: ipa_ipfltr.init_done == TRUE failed: Init message from A7 not yet received, failing SIO config
+    TIMEOUT (3 s, no reply)
+    TIMEOUT (3 s, no reply)
+    TIMEOUT (3 s, no reply)
+    TIMEOUT (3 s, no reply)
